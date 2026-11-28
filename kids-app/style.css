@@ -1490,3 +1490,4 @@ body[data-sky="night"]:has(#screen-home.active) { background: #4B4F8E; }
 .parent-install-row.hidden { display: none; }
 .parent-install-row .sub-btn { min-height: 32px; padding: 3px 12px; font-size: 12px; }
 .install-pic svg.wide { width: 80px; }
+.plan-legal { font-size: 11px; margin: 4px 0 0; color: var(--ink-soft); } .plan-legal a { color: var(--accent-dark); }

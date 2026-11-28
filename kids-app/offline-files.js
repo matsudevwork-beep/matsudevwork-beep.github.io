@@ -1,6 +1,6 @@
 /* ネット なし でも つかう ため に とっておく ファイル（じどう で つくる ファイル。手 で なおさない）
    つくりなおし：node tools/build_offline_list.js */
-self.OFFLINE_VERSION = "bf23b43037";
+self.OFFLINE_VERSION = "8035202d82";
 self.OFFLINE_FILES = [
   "./",
   "ai/hira-model.js",
@@ -1643,6 +1643,10 @@ self.OFFLINE_FILES = [
   "install-guide.js",
   "kana.js",
   "katakana.js",
+  "legal/legal.css",
+  "legal/privacy.html",
+  "legal/terms.html",
+  "legal/tokushoho.html",
   "levels.js",
   "line-icons.js",
   "manifest.webmanifest",

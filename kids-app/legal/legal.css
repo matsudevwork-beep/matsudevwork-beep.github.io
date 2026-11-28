@@ -1,0 +1,19 @@
+/* 決まり の ページ（特商法・プライバシーポリシー・利用規約）2026-11-28。保護者 向け の ふつう の 文 */
+:root { --ink: #5A4636; --soft: #9A8473; --accent: #E9824C; --bg: #FFF8EE; --card: #fff; --line: #EADBC6; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.8; font-size: 15px; -webkit-text-size-adjust: 100%; }
+main { max-width: 760px; margin: 0 auto; padding: 20px 18px 48px; }
+.back { display: inline-block; margin-bottom: 12px; color: var(--accent); font-weight: 700; text-decoration: none; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+.date { color: var(--soft); font-size: 13px; margin: 0 0 20px; }
+h2 { font-size: 17px; margin: 28px 0 6px; padding-left: 10px; border-left: 4px solid var(--accent); }
+p, li { margin: 6px 0; }
+ul, ol { padding-left: 1.4em; }
+table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 12px; overflow: hidden; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+th { width: 32%; background: #FBF4EA; font-weight: 700; }
+tr:last-child th, tr:last-child td { border-bottom: none; }
+.todo { background: #FFE3E0; color: #B03A2E; font-weight: 700; padding: 0 4px; border-radius: 4px; }   /* 公開 の まえ に 代表 が うめる */
+.links { margin-top: 32px; font-size: 14px; color: var(--soft); }
+.links a { color: var(--accent); margin-right: 14px; }
+@media (max-width: 520px) { th, td { display: block; width: 100%; } th { border-bottom: none; padding-bottom: 2px; } }
