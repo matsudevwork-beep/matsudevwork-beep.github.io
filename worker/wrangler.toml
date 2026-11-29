@@ -21,7 +21,8 @@ database_id = "5c343532-47c8-4027-9cc6-25b82ca8097a"   # 2026-11-28 作成
 crons = ["17 3 * * *"]
 
 [vars]
-MAIL_FROM = "ぶにゅう <no-reply@bunew.app>"   # Resend で bunew.app を 確認 して から 使える
+MAIL_FROM = "ぶにゅう <no-reply@bunew.app>"   # 2026-11-29 Resend で bunew.app を 確認ずみ
+FOUNDER_PRICES = ""   # 先着50家庭 の 値段 の 番号（Stripe 本番 の price_…。月額,年額 を カンマ で）。から の あいだ は 先着 を 出さない
 
 # ---------------------------------------------------------
 # 開発用（2026-11-24 代表：本番 と 開発 の 2つ）
@@ -48,4 +49,5 @@ database_id = "c489f972-26c3-4857-a5fe-ded91c50f4d6"
 
 [env.dev.vars]
 NOINDEX = "1"
+FOUNDER_PRICES = ""   # 先着 の テスト の 値段（price_…,price_…）。Stripe の テスト で 作ったら 入れる
 MAIL_FROM = "ぶにゅう（開発） <onboarding@resend.dev>"   # 2026-11-26：ドメイン を 決める まで Resend の テスト用 の 差出人（Resend に 登録 した メール あて に だけ 送れる）

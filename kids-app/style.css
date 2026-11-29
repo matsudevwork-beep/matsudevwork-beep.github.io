@@ -1291,6 +1291,9 @@ body[data-sky="night"]:has(#screen-home.active) { background: #4B4F8E; }
 .plan-buy { display: flex; flex-direction: column; gap: 4px; }
 .plan-buy .parent-row { display: flex; gap: 8px; }
 .plan-buy .parent-row button { flex: 1; }
+.plan-founder { display: flex; flex-direction: column; gap: 3px; padding: 4px 8px; border: 2px solid #F2B37E; border-radius: 12px; background: #FFF4E6; }   /* 先着50家庭 2026-11-29 */
+.plan-founder-text { font-size: 0.8em; line-height: 1.35; text-align: center; }
+.plan-founder .sub-btn { background: #E9824C; color: #fff; min-height: 0; padding: 6px 4px; font-size: 0.85em; }
 /* 購入済み の 方 へ の 入口（めだつ わく・つぎ の 画面 へ すすむ 形） */
 .plan-verify-btn { margin-left: auto; flex-shrink: 0; padding: 6px 16px; border: 2px solid #E9A06B; border-radius: 999px; background: #FFF6EE; color: #B85E22; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; white-space: nowrap; }
 .plan-verify-btn b { font-size: 17px; margin-left: 2px; }

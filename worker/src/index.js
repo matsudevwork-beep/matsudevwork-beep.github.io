@@ -6,6 +6,7 @@
    /api/paid/finish   コード が あっていれば、この端末 を 有料に する（1家族 5台まで）
    /api/paid/refresh  まだ 払っているか 聞きなおす
    /api/paid/release  この端末 の 有料 を 外す
+   /api/founder       先着50家庭 の のこり（2026-11-29。月額＋年額 あわせて 数える）
    /api/chat/send・list           アプリ の 中 の チャット（保護者 → 運営。2026-11-26）
    /admin・/api/admin/*            代表 の 管理ページ（ログイン は 代表 の メール に 届く 6けた。ADMIN_MAIL は secret）
    ・秘密 の カギ（STRIPE_SECRET・RESEND_KEY・HASH_SALT）は `wrangler secret put` で 入れる。コードに 書かない
@@ -106,6 +107,40 @@ async function activeUntil(env, customer) {
     best = Math.max(best, end);
   }
   return best ? best + GRACE : 0;
+}
+
+/* ---------- 先着50家庭（2026-11-29 代表：月額＋年額 あわせて 50。解約 しない かぎり ずっと 580円）----------
+   ・FOUNDER_PRICES（wrangler.toml の vars）に 先着 の 値段 の 番号（price_…）を カンマ で ならべる
+   ・Stripe で その 値段 の 申し込み を 数える。いちど 申し込んだ 家庭 は 解約 しても 1 と 数える
+     （席 は もどらない。もどすと「解約 → また 先着」が できて しまう ため）
+   ・支払い が できなかった 申し込み（incomplete・incomplete_expired）は 数えない
+   ・5分 とっておく（Stripe に 聞きすぎない）。同じ ころ に 2人 が 買うと 51 に なる ことは ある */
+const FOUNDER_SEATS = 50;
+const FOUNDER_CACHE_MS = 5 * 60 * 1000;
+const NOT_JOINED = new Set(["incomplete", "incomplete_expired"]);
+let founderMemo = null;   // { at, taken }
+async function founderTaken(env, prices) {
+  let taken = 0;
+  for (const price of prices) {
+    let after = "";
+    for (let page = 0; page < 10; page++) {   // 1000件 まで（50 を こえたら とめる）
+      const r = await stripe(env, `subscriptions?price=${encodeURIComponent(price)}&status=all&limit=100${after ? `&starting_after=${after}` : ""}`);
+      const list = r.data || [];
+      taken += list.filter((s) => !NOT_JOINED.has(s.status)).length;
+      if (!r.has_more || !list.length || taken >= FOUNDER_SEATS) break;
+      after = list[list.length - 1].id;
+    }
+  }
+  return taken;
+}
+async function founder(env) {
+  const prices = String(env.FOUNDER_PRICES || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (!prices.length || !env.STRIPE_SECRET) return json({ ok: true, open: false, left: 0, setup: false });
+  if (!founderMemo || Date.now() - founderMemo.at > FOUNDER_CACHE_MS) {
+    founderMemo = { at: Date.now(), taken: await founderTaken(env, prices) };
+  }
+  const left = Math.max(0, FOUNDER_SEATS - founderMemo.taken);
+  return json({ ok: true, open: left > 0, left, seats: FOUNDER_SEATS });
 }
 
 /* ---------- メール（Resend）---------- */
@@ -370,6 +405,7 @@ export default {
         case "/api/paid/finish": return await paidFinish(req, env);
         case "/api/paid/refresh": return await paidRefresh(req, env);
         case "/api/paid/release": return await paidRelease(req, env);
+        case "/api/founder": return await founder(env);
         case "/api/chat/send": return await chatSend(req, env, ctx);
         case "/api/chat/list": return await chatList(req, env);
         case "/api/admin/login-start": return await adminLoginStart(req, env, ctx);

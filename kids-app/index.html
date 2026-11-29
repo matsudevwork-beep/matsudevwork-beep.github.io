@@ -300,7 +300,15 @@
           <button id="plan-trial-summary" class="sub-btn hidden">トライアルのようすを見る</button>
           <button id="plan-trial" class="big-btn">3日間 無料でためす<span class="btn-note">（カード登録なし・4日目に自動で無料プランに戻ります）</span></button>
           <div id="plan-buy" class="plan-buy">
-            <span class="parent-row">
+            <!-- 先着50家庭（2026-11-29）：サーバー が「のこり」を 返した とき だけ 出す -->
+            <div id="plan-founder" class="plan-founder hidden">
+              <span id="plan-founder-text" class="plan-founder-text"></span>
+              <span class="parent-row">
+                <button id="plan-buy-founder-monthly" class="sub-btn">先着価格・月額で始める</button>
+                <button id="plan-buy-founder-yearly" class="sub-btn">先着価格・年額で始める</button>
+              </span>
+            </div>
+            <span id="plan-normal-row" class="parent-row">
               <button id="plan-buy-monthly" class="sub-btn">月額で始める</button>
               <button id="plan-buy-yearly" class="sub-btn">年額で始める</button>
             </span>

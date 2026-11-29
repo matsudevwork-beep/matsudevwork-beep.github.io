@@ -160,6 +160,8 @@ function openPlanModal(reason) {
   $("plan-buy-note").textContent = ready ? "お支払いは Stripe の画面で行います。カード情報は、このアプリには届きません。"
     : "お支払いの受付は準備中です（12月に始まる予定です）。";
   $("plan-buy").classList.toggle("hidden", plan === "paid" || plan === "beta");
+  showFounder(null);
+  if (plan !== "paid" && plan !== "beta" && PAY_LINKS.founderMonthly && PAY_LINKS.founderYearly) loadFounder();
   $("plan-release").classList.toggle("hidden", !Plan.load().paid);
   $("plan-portal").classList.toggle("hidden", !Plan.load().paid || !PORTAL_LINK);
   $("verify-portal").classList.toggle("hidden", !PORTAL_LINK);
@@ -172,6 +174,30 @@ function openPlanModal(reason) {
   $("plan-modal").classList.remove("hidden");
 }
 
+
+/* ---------- 先着50家庭（2026-11-29）----------
+   サーバー（/api/founder）が Stripe で 数えた「のこり」を 出す。のこり 0・つながらない・リンク が から の とき は 出さない
+   （ふつう の 月額・年額 だけ に なる）。数 は 5分 ごと に かわる */
+function showFounder(r) {
+  const P0 = Plan.PRICES;
+  $("plan-buy-founder-monthly").textContent = `月額 ${yen(P0.founderMonthly)}円で始める`;
+  $("plan-buy-founder-yearly").textContent = `年額 ${yen(P0.founderYearly)}円で始める`;
+  const on = !!(r && r.ok && r.open && r.left > 0);
+  $("plan-founder").classList.toggle("hidden", !on);
+  $("plan-normal-row").classList.toggle("hidden", on);   // 先着 が ある あいだ は ふつう の 値段 の ボタン を かくす（画面 に 入れる ため。ふつう の 値段 は うえ に 書いてある）
+  $("plan-buy-note").classList.toggle("hidden", on);     // Stripe の 説明 は みぎ の「安心して使えるしくみ」にも ある
+  if (!on) return;
+  const P = Plan.PRICES;
+  $("plan-founder-text").innerHTML = jpBreaks(
+    `<b>先着${P.founderSeats}家庭の価格（のこり${r.left}家庭）</b><br>解約しないかぎり、ずっとこの価格です`);
+}
+async function loadFounder() {
+  try {
+    const res = await fetch("/api/founder", { method: "POST", credentials: "omit" });
+    const r = res.ok ? await res.json() : null;
+    showFounder(r);
+  } catch (e) { showFounder(null); }
+}
 
 /* ---------- 有料 の 確認（メール ＋ 6けた の コード） ---------- */
 function payDevice() {
@@ -276,6 +302,8 @@ document.addEventListener("DOMContentLoaded", () => {
   $("plan-portal").onclick = openPortal;
   $("verify-portal").onclick = openPortal;
   $("plan-buy-yearly").onclick = () => { if (PAY_LINKS.yearly) window.open(PAY_LINKS.yearly, "_blank", "noopener"); };
+  $("plan-buy-founder-monthly").onclick = () => { if (PAY_LINKS.founderMonthly) window.open(PAY_LINKS.founderMonthly, "_blank", "noopener"); };
+  $("plan-buy-founder-yearly").onclick = () => { if (PAY_LINKS.founderYearly) window.open(PAY_LINKS.founderYearly, "_blank", "noopener"); };
   $("plan-track").onchange = () => Track.setOff(!$("plan-track").checked);
   $("plan-dev-select").onchange = () => {
     Plan.setDevPlan($("plan-dev-select").value || null);
