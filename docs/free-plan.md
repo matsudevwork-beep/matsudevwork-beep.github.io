@@ -98,7 +98,7 @@ node --test tests/*.test.js
 ## 先着50家庭（2026-11-29）
 - 月額・年額 あわせて 50家庭。解約 しない かぎり ずっと 580円／5,800円（2026-11-28 代表）
 - 数える のは サーバー（`worker/src/index.js` の `founder`、`/api/founder`）。Stripe で 先着 の 値段 の 申し込み を 数える
-  - いちど 申し込んだ 家庭 は 解約 しても 1 と 数える（席 は もどらない）。支払い が できなかった もの（incomplete・incomplete_expired）は 数えない
+  - いちど 申し込んだ 家庭 は 解約 しても 1 と 数える（席 は もどらない。2026-11-29 代表 決定。解約 した あと に また 申し込む ときは ふつう の 値段＝特商法・規約 にも 書いた）。支払い が できなかった もの（incomplete・incomplete_expired）は 数えない
   - 5分 とっておく。同じ ころ に 2人 が 買うと 51 に なる ことは ある
 - 先着 の 値段 の 番号 は `wrangler.toml` の `FOUNDER_PRICES`（本番・開発用 それぞれ。price_… を カンマ で）。支払いリンク は `paywall.js` の `PAY_LINKS_LIVE` / `PAY_LINKS_TEST` の `founderMonthly`・`founderYearly`
 - 料金 の 画面：のこり が ある あいだ は 先着 の ボタン 2つ と「のこり◯家庭」だけ を 出し、ふつう の 値段 の ボタン は かくす。0・つながらない・リンク が から の とき は ふつう の ボタン に もどる
