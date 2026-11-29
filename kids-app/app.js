@@ -278,7 +278,7 @@ function unlockAudio() {
   const ctx = getAudioCtx();
   if (!ctx) return;
   if (replay && replay !== "bgm" && speech.cur === replay) speechStart(replay);
-  if (replay) { const a = document.querySelector(".screen.active"); if (a && a.id !== "screen-game") screenBgm(a.id.replace("screen-", "")); }
+  if (replay) { const a = document.querySelector(".screen.active"); if (a) screenBgm(a.id.replace("screen-", "")); }
   try {   // むおん を ほんの すこし ならす（iPhone で 音 の しくみ を おこす おまじない）
     const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource();
     s.buffer = b; s.connect(ctx.destination); s.start(0);
@@ -697,13 +697,12 @@ function showScreen(name) {
   $(`screen-${name}`).classList.add("active");
   screenBgm(name);
 }
-// 画面 ごと の おんがく（2026-11-29 代表：あいぼう を えらぶ・ホーム・なにを する？ でも）。
-// おなじ おんがく の 画面 どうし で うごく とき は とぎれず に つづく。あそび の おんがく は games.js
-const SCREEN_BGM = { select: "home", home: "home", study: "home" };
+// 画面 ごと の おんがく（2026-11-29 代表：あいぼう を えらぶ・ホーム・なにを する？ → ぜんぶ の 画面 で）。
+// ふだん は オルゴール（home）。めいろ・みちつなぎ だけ「walk」。おなじ おんがく の 画面 どうし で うごく とき は とぎれず に つづく
 function screenBgm(name) {
   if (typeof Sfx === "undefined") return;
-  if (SCREEN_BGM[name]) Sfx.bgm(SCREEN_BGM[name]);
-  else if (name !== "game") Sfx.stopBgm();
+  const walk = name === "game" && typeof game !== "undefined" && game && (game.type === "maze" || game.type === "road");
+  Sfx.bgm(walk ? "walk" : "home");
 }
 
 /* ---------------------------------------------------------

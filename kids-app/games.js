@@ -32,9 +32,8 @@ function startGame(type) {
   $("game-pet").innerHTML = makePetSVG(state.petType, state.stage, true, true);
   // みちつなぎ は パズル の いりぐち に あいぼう が いる ので、ひだり うえ の あいぼう は かくす（2ひき に 見えない ように）
   $("game-pet").style.visibility = type === "road" ? "hidden" : "";
-  showScreen("game");
-  // めいろ・みちつなぎ は おんがく（2026-11-28 代表）。ほか の あそび に なったら とめる
-  if (type === "maze" || type === "road") Sfx.bgm("walk"); else Sfx.stopBgm();
+  showScreen("game");   // おんがく も ここ で きまる（めいろ・みちつなぎ は walk、ほか は home。app.js の screenBgm）
+  screenBgm("game");
   GAMES[type](game);
 }
 
