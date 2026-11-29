@@ -1511,3 +1511,11 @@ body[data-sky="night"]:has(#screen-home.active) { background: #4B4F8E; }
 @keyframes demo-tap { 0%, 100% { transform: scale(1); } 45% { transform: scale(.82); } }
 @keyframes demo-ripple { 0% { width: 6px; height: 6px; opacity: 1; } 100% { width: 64px; height: 64px; opacity: 0; } }
 .demo-ghost { z-index: 59; pointer-events: none; }
+
+/* ---- タブレット（たて が ながい 画面）：あいた ところ に あわせて 大きく（2026-11-29 代表）----
+   fitTablet が html に .tall と --tall（1〜1.4）を つける。ドラッグ する もの は いち が くるう ので ここ に 入れない */
+html.tall .count-items, html.tall .count-choices, html.tall .calc-items, html.tall .calc-eq,
+html.tall .eng-cards, html.tall .read-pic, html.tall .read-tiles, html.tall .select-list { zoom: var(--tall); }
+html.tall #screen-select.active { justify-content: center; }
+html.tall #screen-calendar .cal-cell { height: calc(34px * var(--tall)); }
+html.tall #screen-calendar .cal-day { font-size: calc(14px * var(--tall)); }

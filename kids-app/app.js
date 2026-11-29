@@ -611,6 +611,11 @@ function fitTablet() {
   app.classList.toggle("rot", rot);
   appMatrixInv = m.inverse();
   document.documentElement.style.setProperty("--ui", uiSc.toFixed(3));
+  // 2026-11-29 代表：タブレット（4:3 など たて が ながい 画面）は 下 が あきすぎる →
+  // その ぶん、さわる だけ の もの（かず・たしざん・えいご・よもう・あいぼう えらび）を 大きく する（style.css の html.tall）
+  const tall = Math.min(1.4, Math.max(1, H / uiSc / 430));
+  document.documentElement.style.setProperty("--tall", tall.toFixed(3));
+  document.documentElement.classList.toggle("tall", tall > 1.05);   // #app の class は テーマ で おきかわる ので html に
 }
 fitTablet();
 window.addEventListener("resize", fitTablet);
