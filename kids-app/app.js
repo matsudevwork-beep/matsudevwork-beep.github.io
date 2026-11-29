@@ -2308,7 +2308,9 @@ function renderPage() {
    ・ファイル が ない ページ は いままで どおり えもじ。いちらん は docs/story-illustrations.md */
 function showStoryPic(page) {
   const box = $("story-pic");
-  box.textContent = page.icon;
+  // 2026-11-29 代表：絵 が 出る まえ に えもじ が ぱかっと 出る → えもじ は 絵 が ない と わかった とき だけ。
+  // 絵 を よんで いる あいだ は まえ の ページ の 絵 を そのまま（まっしろ に しない）。はじめ の ページ は から
+  if (story.page === 0 || !box.querySelector(".story-img")) box.textContent = "";
   const own = `${story.st.id}-p${String(story.page + 1).padStart(2, "0")}`;   // この ページ の ばんごう の 絵
   const name = page.pic || own;
   const pageNow = story.page, st = story.st;
@@ -2323,7 +2325,11 @@ function showStoryPic(page) {
   const names = own === name ? [name] : [own, name];
   const tries = /\{name\}/.test(st.title || "") ? [...names.map((n) => `${n}-${pet}`), ...(pet === "animal" ? names : [])] : names;
   img.onload = () => { if (story && story.st === st && story.page === pageNow) { box.textContent = ""; box.append(img); } };
-  img.onerror = () => { tries.shift(); if (tries.length) img.src = `img/story/${tries[0]}.webp`; };
+  img.onerror = () => {
+    tries.shift();
+    if (tries.length) img.src = `img/story/${tries[0]}.webp`;
+    else if (story && story.st === st && story.page === pageNow) box.textContent = page.icon;   // 絵 が ない ページ だけ えもじ
+  };
   img.src = `img/story/${tries[0]}.webp`;
 }
 

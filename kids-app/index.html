@@ -13,10 +13,33 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+  <!-- 2026-11-29 代表：ひらく とき 白い 画面 で またされた → ネット の 文字（フォント）を まって 画面 を かかない ように する（とどいたら きりかわる） -->
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <!-- じゅんび ちゅう の 画面（style.css より さき に 出せる ように ここ に 書く） -->
+  <style>
+    #splash { position: fixed; inset: 0; z-index: 9999; background: #FFF6E8; display: grid; place-items: center;
+      font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif; color: #7A5236; transition: opacity .35s; }
+    #splash.out { opacity: 0; pointer-events: none; }
+    #splash .splash-in { display: grid; justify-items: center; gap: 10px; }
+    #splash img { width: 150px; height: 150px; border-radius: 34px; animation: splash-pyon 1.1s ease-in-out infinite; }
+    #splash b { font-size: 30px; letter-spacing: .08em; }
+    #splash p { margin: 0; font-size: 17px; font-weight: 800; }
+    #splash p i { display: inline-block; font-style: normal; animation: splash-dot 1.2s infinite; }
+    #splash p i:nth-child(2) { animation-delay: .2s; } #splash p i:nth-child(3) { animation-delay: .4s; }
+    @keyframes splash-pyon { 0%, 100% { transform: translateY(0) scale(1, 1); } 45% { transform: translateY(-14px) scale(.96, 1.04); } 70% { transform: translateY(0) scale(1.06, .94); } }
+    @keyframes splash-dot { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+    @media (orientation: portrait) { #splash .splash-in { transform: rotate(90deg); } }   /* たて もち でも アプリ と おなじ 横 むき */
+  </style>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="splash" aria-label="じゅんび ちゅう"><div class="splash-in">
+    <img src="icon-512.png" alt="">
+    <b>ぶにゅう</b>
+    <p>じゅんび ちゅう<i>・</i><i>・</i><i>・</i></p>
+  </div></div>
+  <!-- うごかない とき でも 10びょう で けす（とちゅう で エラー が あっても 画面 に もどれる ように） -->
+  <script>setTimeout(function () { var s = document.getElementById("splash"); if (s) s.remove(); }, 10000);</script>
   <!-- たて に もったら「よこ に してね」（2026-11-09 横画面 に 統一） -->
   <div id="rotate-hint" class="rotate-hint"><div class="rotate-phone"></div><p>よこ に してね</p></div>
   <div id="app">
@@ -532,5 +555,7 @@
   <script src="install-guide.js"></script>
   <script src="games.js"></script>
   <script src="games-new.js"></script>
+  <!-- じゅんび が できたら じゅんび ちゅう の 画面 を けす（2026-11-29） -->
+  <script>(function () { var s = document.getElementById("splash"); if (!s) return; s.classList.add("out"); setTimeout(function () { s.remove(); }, 400); })();</script>
 </body>
 </html>
