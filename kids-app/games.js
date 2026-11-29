@@ -9,6 +9,72 @@ const gameTools = $("game-tools");
 const gameBubble = $("game-bubble");
 let game = null;   // いまの あそび
 
+/* ---------------------------------------------------------
+   見本 の ゆび（2026-11-29 代表：おやつとどけ・みちつなぎ は はじめ に やり方 が わからない と いわれた）
+   ・ゆび の 絵 が うごいて、さわる ところ・はこぶ ところ を 見せる
+   ・はじめて あそぶ とき に じどう で 1かい（state.demoSeen）。「▶ みほん」で なんど でも
+   ・子ども が 画面 を さわったら とめる
+   --------------------------------------------------------- */
+const FINGER_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 3c-2.3 0-4 1.8-4 4v19l-3.3-3.2a3.6 3.6 0 0 0-5.1 5.1l9.9 10.7A12 12 0 0 0 24.3 45H30a12 12 0 0 0 12-12V21.5a3.5 3.5 0 0 0-7 0v-1a3.5 3.5 0 0 0-7 0v-1a3.5 3.5 0 0 0-6-2.5V7c0-2.2-1.7-4-4-4z" fill="#fff" stroke="#573512" stroke-width="2.6" stroke-linejoin="round"/></svg>`;
+let fingerNow = null;
+function stopFingerDemo() {
+  if (!fingerNow) return;
+  fingerNow.stop = true;
+  fingerNow.el.remove();
+  if (fingerNow.ghost) fingerNow.ghost.remove();
+  fingerNow = null;
+}
+// steps(api) の 中 で api.to(要素 か [x, y]) ・api.tap() ・api.wait(ms) を つかう。api.alive() が false なら やめる
+function fingerDemo(g, steps) {
+  stopFingerDemo();
+  const el = document.createElement("div");
+  el.className = "demo-finger";
+  el.innerHTML = FINGER_SVG + `<i class="demo-ripple"></i>`;
+  $("app").append(el);
+  const st = { el, stop: false, x: 0, y: 0, ghost: null };
+  fingerNow = st;
+  const alive = () => !st.stop && game === g && !g.finished;
+  const put = (x, y) => { st.x = x; st.y = y; el.style.transform = `translate(${x - 18}px, ${y - 3}px)`; if (st.ghost) st.ghost.style.transform = `translate(${x - 40}px, ${y - 26}px)`; };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const api = {
+    alive, wait,
+    at(target) { const [x, y] = Array.isArray(target) ? target : appCenter(target); put(x, y); },
+    async to(target, ms = 700) {
+      const [x1, y1] = Array.isArray(target) ? target : appCenter(target);
+      const x0 = st.x, y0 = st.y, t0 = performance.now();
+      while (alive()) {
+        const k = Math.min(1, (performance.now() - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        put(x0 + (x1 - x0) * e, y0 + (y1 - y0) * e);
+        if (k >= 1) break;
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+    },
+    async tap() { el.classList.remove("tap"); void el.offsetWidth; el.classList.add("tap"); await wait(380); },
+    press(on) { el.classList.toggle("press", on); },
+    carry(html) { if (st.ghost) st.ghost.remove(); st.ghost = null; if (!html) return; const gh = document.createElement("div"); gh.className = "code-ghost demo-ghost"; gh.innerHTML = html; $("app").append(gh); st.ghost = gh; put(st.x, st.y); },
+  };
+  (async () => {
+    try { await steps(api); } catch (e) {}
+    if (fingerNow === st) { await wait(300); if (fingerNow === st) stopFingerDemo(); }
+  })();
+}
+// 子ども が さわったら 見本 を とめる（「みほん」の ボタン は べつ）
+document.addEventListener("pointerdown", (e) => { if (fingerNow && !e.target.closest(".demo-btn")) stopFingerDemo(); }, true);
+// 「▶ みほん」ボタン と、はじめて の とき の じどう の 見本
+function addDemo(g, type, run) {
+  const b = document.createElement("button");
+  b.className = "sub-btn demo-btn";
+  b.textContent = "▶ みほん";
+  b.onclick = () => { if (!g.finished) run(); };
+  gameTools.prepend(b);
+  state.demoSeen = state.demoSeen || {};
+  if (!state.demoSeen[type]) {
+    state.demoSeen[type] = true;
+    saveState();
+    setTimeout(() => { if (game === g && !g.finished) run(); }, 1400);
+  }
+}
+
 // 無料プラン の とき は ステージ1 の 中 だけ で くりかえす（progOf・advanceItem は app.js。2026-11-24）
 const gLevel = (type) => (freeLimited(type) ? Plan.freeIndex(type, progOf(type)) : progOf(type));
 // おなじ もんだい が つづけて 出ない ように（2026-11-12 代表）。make() を やりなおして、まえ と ちがう もの に する
@@ -24,6 +90,7 @@ const rand = (n) => Math.floor(Math.random() * n);
 const currentScreenIs = (name) => $(`screen-${name}`).classList.contains("active");
 
 function startGame(type) {
+  stopFingerDemo();
   if (game && game.cleanup) game.cleanup();
   game = { type, t0: Date.now(), miss: 0 };   // miss：まちがい（できるように なったこと を みる）
   gameArea.innerHTML = "";
@@ -818,6 +885,18 @@ GAMES.road = (g) => {
     anim.onfinish = () => { home.classList.add("arrived"); gameDone("ついた！ おうち に かえれたね"); };
   }
   gameArea.append(wrap);
+  // 見本：あいぼう に いちばん ちかい「まだ むき が ちがう」みち の パネル を、ゆび が おして まわす（つながって しまう ほど は まわさない）
+  const rightTurns = (r, c) => { for (let k = 1; k <= 3; k++) { let x = grid[r][c]; for (let j = 0; j < (turns[r][c] + k) % 4; j++) x = rot(x); if (x === grid[r][c]) return k; } return 0; };
+  addDemo(g, "road", () => fingerDemo(g, async (f) => {
+    const cell = route.find(([r, c]) => { const k = rightTurns(r, c); if (!k) return false; const keep = turns[r][c]; turns[r][c] = (keep + k) % 4; const s2 = solved(); turns[r][c] = keep; return !s2; });
+    if (!cell) return;
+    const tile = board.children[cell[0] * N + cell[1]];
+    f.at(pet); await f.wait(250);
+    await f.to(tile, 800);
+    for (let k = rightTurns(...cell); k > 0 && f.alive(); k--) { await f.tap(); tile.onclick(); await f.wait(450); }
+    if (f.alive()) say(gameBubble, "パネル を さわって まわして、おうち まで みち を つなげよう", true, 3500);
+    await f.wait(900);
+  }));
   setTimeout(() => say(gameBubble, "パネル を さわって まわして、おうち まで みち を つなげよう", true, 3500), 300);
 };
 

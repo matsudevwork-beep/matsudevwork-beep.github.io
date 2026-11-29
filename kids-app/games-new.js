@@ -100,7 +100,7 @@ GAMES.draw = (g) => {
     b.onclick = () => { color = c; erasing = false; pal.querySelectorAll(".draw-color, .draw-eraser").forEach((x) => x.classList.toggle("on", x === b)); };
     pal.append(b);
   });
-  // けしゴム（2026-11-29 代表）：えらんで から なぞった 線 を けす（さわった 線 を 1本 まるごと）。いろ を おすと ペン に もどる
+  // けしゴム（2026-11-29 代表）：えらんで から なぞった ところ だけ けす（自分 で かいた 線 だけ。おだい の 絵 は けえない）。いろ を おすと ペン に もどる
   let erasing = false;
   const eraser = document.createElement("button");
   eraser.className = "draw-eraser";
@@ -161,7 +161,7 @@ GAMES.draw = (g) => {
     if (demoing) { stopDemo(); say(gameBubble, "いいね！ じゆう に かいてね", true, 2000); }
     pid = e.pointerId;
     const p = toLocal(svg, e);
-    if (erasing) { cur = { erase: true }; eraseAt(p); try { svg.setPointerCapture(e.pointerId); } catch (err) {} return; }
+    if (erasing) { cur = { erase: true, pts: [[p.x, p.y]], el: eraseStart(p) }; try { svg.setPointerCapture(e.pointerId); } catch (err) {} return; }
     cur = { pts: [[p.x, p.y]], len: 0, el: svgEl("polyline", { fill: "none", stroke: color, "stroke-width": 16, "stroke-linecap": "round", "stroke-linejoin": "round" }) };
     cur.el.setAttribute("points", `${p.x},${p.y} ${p.x + 0.1},${p.y}`);
     cur.el._pts = cur.pts; cur.el._len = 0;
@@ -171,7 +171,11 @@ GAMES.draw = (g) => {
   svg.addEventListener("pointermove", (e) => {
     if (!cur || e.pointerId !== pid) return;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-    if (cur.erase) { (evs.length ? evs : [e]).forEach((ev) => eraseAt(toLocal(svg, ev))); return; }
+    if (cur.erase) {
+      (evs.length ? evs : [e]).forEach((ev) => { const p = toLocal(svg, ev); cur.pts.push([p.x, p.y]); });
+      cur.el.setAttribute("points", cur.pts.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" "));
+      return;
+    }
     (evs.length ? evs : [e]).forEach((ev) => {
       const p = toLocal(svg, ev);
       const last = cur.pts[cur.pts.length - 1];
@@ -183,17 +187,27 @@ GAMES.draw = (g) => {
     cur.el.setAttribute("points", cur.pts.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" "));
   });
   const end = (e) => { if (e.pointerId === pid) { cur = null; pid = null; } };
-  // ゆび の ちかく（はば 18）を とおる 線 を けす
-  function eraseAt(p) {
-    [...ink.children].forEach((el) => {
-      const pts = el._pts || [];
-      for (let i = 0; i < pts.length; i++) {
-        const a = pts[i], b = pts[i + 1] || a;
-        const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
-        const t = L ? Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / L)) : 0;
-        if (Math.hypot(p.x - (a[0] + t * dx), p.y - (a[1] + t * dy)) < 18) { inkLen = Math.max(0, inkLen - (el._len || 0)); el.remove(); break; }
-      }
-    });
+  // けしゴム の しくみ：いま まで に かいた 線 を ぜんぶ 1つ の まとまり に いれて、その まとまり に「かくし」の マスク を つける。
+  // マスク に くろい 線 を かくと、そこ だけ 見えなく なる（あと から かいた 線 は マスク の そと なので けされない）
+  let maskN = 0;
+  const defs = svgEl("defs", {});
+  svg.prepend(defs);
+  let lastLayer = null, lastMask = null;
+  function eraseStart(p) {
+    const line = svgEl("polyline", { fill: "none", stroke: "#000", "stroke-width": 34, "stroke-linecap": "round", "stroke-linejoin": "round" });
+    line.setAttribute("points", `${p.x},${p.y} ${p.x + 0.1},${p.y}`);
+    // まえ に けした あと まだ かいて いなければ、おなじ マスク に たす（まとまり を ふやしすぎない）
+    if (lastLayer && ink.childNodes.length === 1 && ink.firstChild === lastLayer) { lastMask.append(line); return line; }
+    const id = `draw-mask-${Date.now().toString(36)}-${maskN++}`;
+    const mask = svgEl("mask", { id, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 360, height: 400 });
+    mask.append(svgEl("rect", { x: 0, y: 0, width: 360, height: 400, fill: "#fff" }));
+    mask.append(line);
+    defs.append(mask);
+    const layer = svgEl("g", { mask: `url(#${id})` });
+    while (ink.firstChild) layer.append(ink.firstChild);
+    ink.append(layer);
+    lastLayer = layer; lastMask = mask;
+    return line;
   }
   svg.addEventListener("pointerup", end);
   svg.addEventListener("pointercancel", end);
@@ -638,6 +652,27 @@ GAMES.code = (g) => {
     };
     tick();
   };
+  // 見本：さいしょ の 1ぽ の ブロック を ゆび が プログラム に はこび、「スタート」を ゆびさす（2026-11-29 代表）
+  addDemo(g, "code", () => fingerDemo(g, async (f) => {
+    if (running) return;
+    const target = carry && !holding ? item : goal;
+    const d0 = bfs(start, target, rocks);
+    const dir = Object.keys(CODE_DIRS).find((k) => { const [dr, dc] = CODE_DIRS[k]; const np = [start[0] + dr, start[1] + dc]; return inside(...np) && !rocks.has(key(...np)) && bfs(np, target, rocks) === d0 - 1; });
+    const pal = dir && palette.querySelector(`.code-pal[data-dir="${dir}"]`);
+    if (!pal) return;
+    f.at(cellAt[key(...start)]); await f.wait(300);
+    await f.to(pal, 800); await f.tap();
+    f.press(true); f.carry(blockHTML(dir)); speak(WORD[dir], true);
+    const slotEl = progEl.children[Math.min(prog.length, maxSlots - 1)];
+    await f.to(slotEl, 900);
+    f.press(false); f.carry(null);
+    if (!f.alive()) return;
+    if (addAt(prog.length, dir)) render();
+    await f.wait(500);
+    await f.to(runBtn, 800); await f.tap(); await f.wait(200); await f.tap();
+    say(gameBubble, "ブロック を ならべて「スタート」を おしてね", true, 3500);
+    await f.wait(1200);
+  }));
   setTimeout(() => say(gameBubble, lv === 0 ? "ブロック を ならべて「スタート」を おしてね"
     : carry ? "🍪 で ✋（もつ）を つかって、🏠 まで とどけよう" : "ブロック を ならべて、おやつ まで つれて いってね", true, 4000), 300);
 };

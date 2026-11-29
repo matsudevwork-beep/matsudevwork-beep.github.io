@@ -1499,3 +1499,15 @@ body[data-sky="night"]:has(#screen-home.active) { background: #4B4F8E; }
 .parent-install-row .sub-btn { min-height: 32px; padding: 3px 12px; font-size: 12px; }
 .install-pic svg.wide { width: 80px; }
 .plan-legal { font-size: 11px; margin: 4px 0 0; color: var(--ink-soft); } .plan-legal a { color: var(--accent-dark); }
+
+/* 見本 の ゆび（2026-11-29 代表：おやつとどけ・みちつなぎ） */
+.demo-finger { position: absolute; left: 0; top: 0; width: 52px; height: 52px; z-index: 60; pointer-events: none;
+  filter: drop-shadow(0 3px 4px rgba(0,0,0,.25)); transition: none; }
+.demo-finger svg { width: 52px; height: 52px; display: block; transform-origin: 18px 4px; transition: transform .12s; }
+.demo-finger.press svg { transform: scale(.88); }
+.demo-finger .demo-ripple { position: absolute; left: 18px; top: 3px; width: 0; height: 0; border-radius: 50%; border: 4px solid #FF9F6B; opacity: 0; transform: translate(-50%, -50%); }
+.demo-finger.tap svg { animation: demo-tap .38s ease-out; }
+.demo-finger.tap .demo-ripple { animation: demo-ripple .5s ease-out; }
+@keyframes demo-tap { 0%, 100% { transform: scale(1); } 45% { transform: scale(.82); } }
+@keyframes demo-ripple { 0% { width: 6px; height: 6px; opacity: 1; } 100% { width: 64px; height: 64px; opacity: 0; } }
+.demo-ghost { z-index: 59; pointer-events: none; }
