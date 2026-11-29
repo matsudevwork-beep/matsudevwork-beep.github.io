@@ -97,9 +97,17 @@ GAMES.draw = (g) => {
     b.className = "draw-color" + (i ? "" : " on");
     b.style.background = c;
     b.setAttribute("aria-label", "いろ");
-    b.onclick = () => { color = c; pal.querySelectorAll(".draw-color").forEach((x) => x.classList.toggle("on", x === b)); };
+    b.onclick = () => { color = c; erasing = false; pal.querySelectorAll(".draw-color, .draw-eraser").forEach((x) => x.classList.toggle("on", x === b)); };
     pal.append(b);
   });
+  // けしゴム（2026-11-29 代表）：えらんで から なぞった 線 を けす（さわった 線 を 1本 まるごと）。いろ を おすと ペン に もどる
+  let erasing = false;
+  const eraser = document.createElement("button");
+  eraser.className = "draw-eraser";
+  eraser.setAttribute("aria-label", "けしゴム");
+  eraser.innerHTML = UI_ICONS.eraser;
+  eraser.onclick = () => { erasing = true; pal.querySelectorAll(".draw-color, .draw-eraser").forEach((x) => x.classList.toggle("on", x === eraser)); };
+  pal.append(eraser);
   gameArea.append(pal);
 
   const btnAgain = document.createElement("button");
@@ -153,23 +161,40 @@ GAMES.draw = (g) => {
     if (demoing) { stopDemo(); say(gameBubble, "いいね！ じゆう に かいてね", true, 2000); }
     pid = e.pointerId;
     const p = toLocal(svg, e);
-    cur = { pts: [[p.x, p.y]], el: svgEl("polyline", { fill: "none", stroke: color, "stroke-width": 16, "stroke-linecap": "round", "stroke-linejoin": "round" }) };
+    if (erasing) { cur = { erase: true }; eraseAt(p); try { svg.setPointerCapture(e.pointerId); } catch (err) {} return; }
+    cur = { pts: [[p.x, p.y]], len: 0, el: svgEl("polyline", { fill: "none", stroke: color, "stroke-width": 16, "stroke-linecap": "round", "stroke-linejoin": "round" }) };
     cur.el.setAttribute("points", `${p.x},${p.y} ${p.x + 0.1},${p.y}`);
+    cur.el._pts = cur.pts; cur.el._len = 0;
     ink.append(cur.el);
     try { svg.setPointerCapture(e.pointerId); } catch (err) {}
   });
   svg.addEventListener("pointermove", (e) => {
     if (!cur || e.pointerId !== pid) return;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    if (cur.erase) { (evs.length ? evs : [e]).forEach((ev) => eraseAt(toLocal(svg, ev))); return; }
     (evs.length ? evs : [e]).forEach((ev) => {
       const p = toLocal(svg, ev);
       const last = cur.pts[cur.pts.length - 1];
-      inkLen += Math.hypot(p.x - last[0], p.y - last[1]);
+      const d = Math.hypot(p.x - last[0], p.y - last[1]);
+      inkLen += d; cur.len += d;
       cur.pts.push([p.x, p.y]);
     });
+    cur.el._pts = cur.pts; cur.el._len = cur.len;
     cur.el.setAttribute("points", cur.pts.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" "));
   });
   const end = (e) => { if (e.pointerId === pid) { cur = null; pid = null; } };
+  // ゆび の ちかく（はば 18）を とおる 線 を けす
+  function eraseAt(p) {
+    [...ink.children].forEach((el) => {
+      const pts = el._pts || [];
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[i + 1] || a;
+        const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+        const t = L ? Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / L)) : 0;
+        if (Math.hypot(p.x - (a[0] + t * dx), p.y - (a[1] + t * dy)) < 18) { inkLen = Math.max(0, inkLen - (el._len || 0)); el.remove(); break; }
+      }
+    });
+  }
   svg.addEventListener("pointerup", end);
   svg.addEventListener("pointercancel", end);
   g.inkLen = () => inkLen;   // たしかめ用

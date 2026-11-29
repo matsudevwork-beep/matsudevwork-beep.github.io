@@ -208,7 +208,8 @@ GAMES.count = (g) => {
   const lv = gLevel("count");
   const max = lv < 5 ? 5 : 10;
   const answer = fresh("count", () => lv < 2 ? 1 + rand(3) : 1 + rand(max));   // さいしょ は 1〜3 こ
-  const item = pick(["🍎", "🍓", "🐟", "🌸", "⭐", "🐤", "🍙", "🚗"]);
+  // 2026-11-29 代表：えもじ を よまず「を ひとつずつ…」だけ に なって いた → もの の なまえ で よぶ（録音 の 部品 で つながる）
+  const [item, itemName] = pick([["🍎", "りんご"], ["🍓", "いちご"], ["🐟", "おさかな"], ["🌸", "おはな"], ["⭐", "おほしさま"], ["🐤", "ひよこ"], ["🍙", "おにぎり"], ["🚗", "くるま"]]);
   $("game-label").textContent = `かず ${lv + 1}`;
   const box = document.createElement("div");
   box.className = "count-items";
@@ -257,7 +258,7 @@ GAMES.count = (g) => {
     });
     choiceBox.classList.remove("hidden");
   }
-  setTimeout(() => say(gameBubble, `${item} を ひとつずつ さわって かぞえよう`, true, 3000), 300);
+  setTimeout(() => say(gameBubble, `${itemName} を ひとつずつ さわって かぞえよう`, true, 3000), 300);
 };
 
 /* ---------------------------------------------------------
@@ -351,24 +352,35 @@ GAMES.balance = (g) => {
       pool.append(b);
     }
   };
+  // 2026-11-29 代表：のせた あと「できた！」を おして はんてい。まちがい なら ゼロ から やりなおし
+  //   （まえ は ぴったり に なった しゅんかん に じどう で せいかい・のせすぎ は その場 で おしえて いた）
   const changed = () => {
     target = tiltOf();
     animate();
     drawPool();
-    if (right === left) {
-      setTimeout(() => {
-        if (right !== left || g.finished) return;
-        gameDone(`ぴったり！ ${NUM_WORDS[left]} と ${NUM_WORDS[left]} で おなじ だね`);
-      }, 900);
-    }
   };
   function addDuck() {
     if (g.finished || right >= POOL) return;
     right += 1;
     speak(NUM_WORDS[right], true);
-    if (right > left) { g.miss += 1; say(gameBubble, `おもすぎる みたい。おさら の ${nm} を そと に だそう`, true); }
     changed();
   }
+  const btnDone = document.createElement("button");
+  btnDone.className = "big-btn";
+  btnDone.textContent = "できた！";
+  gameTools.append(btnDone);
+  let judging = false;
+  btnDone.onclick = () => {
+    if (g.finished || judging || drag) return;
+    if (right === 0) { say(gameBubble, "みぎ の おさら に のせよう", true); return; }
+    if (right === left) { gameDone(`ぴったり！ ${NUM_WORDS[left]} と ${NUM_WORDS[left]} で おなじ だね`); return; }
+    g.miss += 1;
+    judging = true;
+    say(gameBubble, "もういちど かぞえて みよう", true);
+    playAnim(svg, "shake", 500);
+    // すこし みせて から、おさら を から に して はじめ から
+    setTimeout(() => { judging = false; if (g.finished) return; right = 0; changed(); }, 1200);
+  };
   function removeDuck() {
     if (g.finished || right <= 0) return;
     right -= 1;

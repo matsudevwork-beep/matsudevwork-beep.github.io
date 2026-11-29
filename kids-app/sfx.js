@@ -3,7 +3,8 @@
    ・ファイル は つかわず、Web Audio で その場 で 作る（ネット なし でも 鳴る・軽い）
    ・<audio>・new Audio() は つかわない（iPhone の カメラ の よこ に しるし が 出る。docs/voice-system.md）
    ・声 より 小さく。おと が オフ（state.sound が false）の とき は 鳴らさない
-   ・つかう ところ：あいぼう を えらんだ（decide）／ダンス（dance）／おふろ（shower）／めいろ・みちつなぎ（bgm）
+   ・つかう ところ：あいぼう を えらんだ（decide）／ダンス（dance）／おふろ（shower）／めいろ・みちつなぎ（bgm walk）
+     ／あいぼう を えらぶ・ホーム・なにを する？（bgm home。2026-11-29 代表）
    ========================================================= */
 const Sfx = (() => {
   const on = () => typeof state === "undefined" || state.sound !== false;
@@ -37,6 +38,7 @@ const Sfx = (() => {
   let showerNode = null;
   function shower(sec = 9) {
     stopShower();
+    duck(sec);
     const ac = ctx(); if (!ac) return;
     const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -71,6 +73,12 @@ const Sfx = (() => {
     walk: { bpm: 96, mel: [[67, .5], [72, .5], [76, .5], [74, .5], [72, 1], [67, 1], [69, .5], [72, .5], [74, .5], [72, .5], [71, 1], [-1, 1],
       [67, .5], [72, .5], [76, .5], [79, .5], [77, 1], [74, 1], [76, .5], [74, .5], [71, .5], [74, .5], [72, 1], [-1, 1]],
       bass: [[48, 2], [53, 2], [50, 2], [55, 2], [48, 2], [53, 2], [55, 2], [48, 2]] },
+    // あいぼう を えらぶ・ホーム・なにを する？：オルゴール みたい に やさしく（声 の じゃま に ならない ように 小さく）
+    home: { bpm: 84, vol: 0.09, mel: [[72, 1], [76, .5], [79, .5], [77, 1], [76, 1], [74, 1], [77, .5], [81, .5], [79, 2],
+      [76, 1], [79, .5], [84, .5], [83, 1], [81, 1], [79, .5], [77, .5], [76, .5], [74, .5], [72, 2],
+      [69, 1], [72, .5], [76, .5], [74, 1], [72, 1], [71, 1], [74, .5], [77, .5], [76, 2],
+      [72, 1], [76, .5], [79, .5], [77, .5], [76, .5], [74, .5], [71, .5], [72, 3], [-1, 1]],
+      bass: [[48, 2], [55, 2], [53, 2], [55, 2], [52, 2], [53, 2], [55, 2], [48, 2], [45, 2], [50, 2], [55, 2], [48, 2], [53, 2], [55, 2], [48, 4]] },
   };
   // 1まわり ぶん を 予約 して、その ながさ（びょう）を かえす
   function schedule(ac, out, song, at) {
@@ -86,6 +94,7 @@ const Sfx = (() => {
   let danceOut = null;
   function dance(sec = 4) {
     stopDance();
+    duck(sec);
     const ac = ctx(); if (!ac) return;
     const out = ac.createGain(); out.gain.value = 0.35; out.connect(ac.destination);
     const t0 = ac.currentTime + 0.05;
@@ -110,7 +119,7 @@ const Sfx = (() => {
     stopBgm();
     const ac = ctx(); if (!ac) return;
     const out = ac.createGain(); out.gain.value = 0.0001; out.connect(ac.destination);
-    out.gain.setTargetAtTime(0.18, ac.currentTime, 0.4);
+    out.gain.setTargetAtTime(SONGS[name].vol || 0.18, ac.currentTime, 0.4);
     const st = { name, out, ac, next: ac.currentTime + 0.1, timer: null };
     const fill = () => {
       if (bgmState !== st) return;
@@ -129,6 +138,12 @@ const Sfx = (() => {
     try { out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(0.0001, ac.currentTime, 0.15); setTimeout(() => out.disconnect(), 800); } catch (e) {}
   }
 
+  // ダンス・シャワー の あいだ は うしろ の おんがく を 小さく して、おわったら もどす
+  function duck(sec) {
+    if (!bgmState) return;
+    const { out, ac, name } = bgmState, v = SONGS[name].vol || 0.18;
+    try { out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(0.0001, ac.currentTime, 0.1); out.gain.setTargetAtTime(v, ac.currentTime + sec, 0.4); } catch (e) {}
+  }
   function stopAll() { stopShower(); stopDance(); stopBgm(); }
-  return { decide, shower, stopShower, dance, stopDance, bgm, stopBgm, stopAll };
+  return { decide, shower, stopShower, dance, stopDance, bgm, stopBgm, stopAll, duck };
 })();

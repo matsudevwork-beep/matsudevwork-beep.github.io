@@ -269,13 +269,16 @@ function unlockAudio() {
     // さわった しゅんかん（pointerdown）に ならし はじめた 声 が あれば、あたらしい 音 の しくみ で ならしなおす
     if (speech.cur && speech.cur.kind === "audio") replay = speech.cur;
     stopAudioSrcs();
+    if (typeof Sfx !== "undefined") Sfx.stopBgm();   // おんがく も あたらしい 音 の しくみ で ならしなおす（下）
     try { audioCtx.close(); } catch (e) {}
     audioCtx = null;
+    replay = replay || "bgm";
   }
   audioNeedsFresh = false;
   const ctx = getAudioCtx();
   if (!ctx) return;
-  if (replay && speech.cur === replay) speechStart(replay);
+  if (replay && replay !== "bgm" && speech.cur === replay) speechStart(replay);
+  if (replay) { const a = document.querySelector(".screen.active"); if (a && a.id !== "screen-game") screenBgm(a.id.replace("screen-", "")); }
   try {   // むおん を ほんの すこし ならす（iPhone で 音 の しくみ を おこす おまじない）
     const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource();
     s.buffer = b; s.connect(ctx.destination); s.start(0);
@@ -283,7 +286,7 @@ function unlockAudio() {
 }
 ["touchend", "pointerup", "click", "keydown"].forEach((t) => document.addEventListener(t, unlockAudio, true));
 // アプリ を とじた とき：まって いた 声 は すてて（あとで まとめて ながれない ように）、つぎ の タップ で 音 の しくみ を 作りなおす
-function onAppHidden() { speechStop(); audioNeedsFresh = true; }
+function onAppHidden() { speechStop(); if (typeof Sfx !== "undefined") Sfx.stopBgm(); audioNeedsFresh = true; }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") onAppHidden(); });
 window.addEventListener("pagehide", onAppHidden);
 window.addEventListener("pageshow", (e) => { if (e.persisted) audioNeedsFresh = true; });
@@ -688,10 +691,19 @@ function applyTheme() {
 function showScreen(name) {
   // 画面 が かわったら、まえ の 画面 の 声 は とちゅう で やめる（2026-11-11 代表：画面 と 声 が ずれる）
   const cur = document.querySelector(".screen.active");
-  if (cur && cur.id !== `screen-${name}`) { speechStop(); if (typeof Sfx !== "undefined") Sfx.stopAll(); }   // おんがく・シャワー も とめる
+  if (cur && cur.id !== `screen-${name}`) { speechStop(); if (typeof Sfx !== "undefined") { Sfx.stopShower(); Sfx.stopDance(); } }   // シャワー・ダンス も とめる
   applyTheme();
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   $(`screen-${name}`).classList.add("active");
+  screenBgm(name);
+}
+// 画面 ごと の おんがく（2026-11-29 代表：あいぼう を えらぶ・ホーム・なにを する？ でも）。
+// おなじ おんがく の 画面 どうし で うごく とき は とぎれず に つづく。あそび の おんがく は games.js
+const SCREEN_BGM = { select: "home", home: "home", study: "home" };
+function screenBgm(name) {
+  if (typeof Sfx === "undefined") return;
+  if (SCREEN_BGM[name]) Sfx.bgm(SCREEN_BGM[name]);
+  else if (name !== "game") Sfx.stopBgm();
 }
 
 /* ---------------------------------------------------------
@@ -1212,7 +1224,7 @@ function toggleSound() {
   // 2026-11-21 代表：しらない うち に おと が オフ に なって いた（もどる の すぐ よこ に ある ため）
   // → オン・オフ を かえたら 画面 に はっきり 出す
   soundToast(state.sound ? "🔊 おと を だすよ" : "🔇 おと を けしたよ");
-  if (state.sound) speak("おと を だすよ", true);
+  if (state.sound) { speak("おと を だすよ", true); const a = document.querySelector(".screen.active"); if (a) screenBgm(a.id.replace("screen-", "")); }
 }
 function soundToast(text) {
   let t = $("sound-toast");
