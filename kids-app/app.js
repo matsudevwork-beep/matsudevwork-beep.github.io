@@ -2227,7 +2227,9 @@ const HELP_WAIT = 1200;  // ゆびが この時間 とまったら よんであ�
 
 const petName = () => PET_TYPES[state.petType].name;
 // {name}＝いまの あいぼう、{animal}{car}{veggie}＝それぞれの あいぼう の なまえ
-const fillNames = (t) => t.replace(/{(\w+)}/g, (m, k) => (k === "name" ? petName() : (PET_TYPES[k] ? PET_TYPES[k].name : m)));
+// 2026-11-29 代表：ものがたり の 中 の なまえ は ひらがな（「キャロ」の 1もじ の 声 が 出なかった → 「きゃろ」）
+const hiraName = (n) => String(n).replace(/[\u30A1-\u30F6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const fillNames = (t) => t.replace(/{(\w+)}/g, (m, k) => (k === "name" ? hiraName(petName()) : (PET_TYPES[k] ? hiraName(PET_TYPES[k].name) : m)));
 const storyTitle = (st) => fillNames(st.title);
 const isMark = (c) => /[、。！？「」 ]/.test(c);
 

@@ -45,7 +45,11 @@ const KATAKANA_TO_HIRAGANA = {
 };
 
 // 1もじ を よむ とき に つかう。カタカナ なら おなじ 音 の ひらがな に なおす
-function kanaVoiceChar(c) { return KATAKANA_TO_HIRAGANA[c] || c; }
+function kanaVoiceChar(c) {
+  if (KATAKANA_TO_HIRAGANA[c]) return KATAKANA_TO_HIRAGANA[c];
+  // ほか の カタカナ も おなじ 音 の ひらがな に（2026-11-29：キャ・ロ など が よめなかった）
+  return String(c).replace(/[\u30A1-\u30F6]/g, (k) => String.fromCharCode(k.charCodeAt(0) - 0x60));
+}
 
 // 1もじ の 録音ファイル の ID（voice-script の kana-001〜104 と おなじ じゅんばん）
 const KANA_ID = {};
