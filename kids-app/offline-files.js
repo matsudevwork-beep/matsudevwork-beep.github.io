@@ -1,6 +1,6 @@
 /* ネット なし でも つかう ため に とっておく ファイル（じどう で つくる ファイル。手 で なおさない）
    つくりなおし：node tools/build_offline_list.js */
-self.OFFLINE_VERSION = "dffcd66208";
+self.OFFLINE_VERSION = "65a8620d19";
 self.OFFLINE_FILES = [
   "./",
   "ai/hira-model.js",
@@ -1632,6 +1632,18 @@ self.OFFLINE_FILES = [
   "img/story/osanpo-p12-car.webp",
   "img/story/osanpo-p12-veggie.webp",
   "img/story/osanpo-p12.webp",
+  "img/story/sunaba-p01.webp",
+  "img/story/sunaba-p02.webp",
+  "img/story/sunaba-p03.webp",
+  "img/story/sunaba-p04.webp",
+  "img/story/sunaba-p05.webp",
+  "img/story/sunaba-p06.webp",
+  "img/story/sunaba-p07.webp",
+  "img/story/sunaba-p08.webp",
+  "img/story/sunaba-p09.webp",
+  "img/story/sunaba-p10.webp",
+  "img/story/sunaba-p11.webp",
+  "img/story/sunaba-p12.webp",
   "img/study-icons/balance.svg",
   "img/study-icons/calc.svg",
   "img/study-icons/clock.svg",

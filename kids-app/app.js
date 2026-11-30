@@ -1717,7 +1717,9 @@ function setupStroke(k) {
   const done = el("path", roadAttrs(d, "#FFD27A"));
   const guide = el("path", { d, fill: "none", stroke: "#D9BFA0", "stroke-width": 5, "stroke-dasharray": "2 12", "stroke-linecap": "round" });
   const ink = el("path", { d: "", fill: "none", stroke: "#FF8A5B", "stroke-width": INK_WIDTH, "stroke-linecap": "round", "stroke-linejoin": "round" });
-  layer.append(done, guide, ink);
+  const penInk = el("g", { class: "pen-ink" });   // ペン で かいた とき の 太さ が かわる 線（penSeg）
+  layer.append(done, guide, ink, penInk);
+  if (trace.pen) ink.setAttribute("stroke-opacity", 0);
 
   // 線の上に3ずつ間をあけて点を並べ、判定に使う
   const len = road.getTotalLength();
@@ -1748,7 +1750,7 @@ function setupStroke(k) {
 
   Object.assign(trace, {
     cur: { on: 0, off: 0, lifts: 0, t0: 0, t80: 0, tEnd: 0 },   // この かく の ようす
-    strokeIndex: k, layer, samples, len, done, ink, ring,
+    strokeIndex: k, layer, samples, len, done, ink, penInk, ring, penLast: null,
     progress: 0,        // どこまで進んだか（samples の番号）
     pointerId: null,    // 今描いている指
     inkD: "",
@@ -1769,8 +1771,10 @@ function setupStroke(k) {
 (function bridgeTouchToPointer() {
   const owner = new Map();   // ゆび の ばんごう → その ゆび が さわった .draw-surface
   const send = (el, type, t) => el.dispatchEvent(new PointerEvent(type, {
-    bubbles: true, cancelable: true, pointerId: 1000 + t.identifier, pointerType: "touch", isPrimary: owner.size <= 1,
-    clientX: t.clientX, clientY: t.clientY, screenX: t.screenX, screenY: t.screenY, width: 1, height: 1, pressure: 0.5,
+    bubbles: true, cancelable: true, pointerId: 1000 + t.identifier, pointerType: t.touchType === "stylus" ? "pen" : "touch", isPrimary: owner.size <= 1,
+    clientX: t.clientX, clientY: t.clientY, screenX: t.screenX, screenY: t.screenY, width: 1, height: 1,
+    // Apple Pencil は force（0〜1）が 筆圧（2026-12-01）。ゆび は いままで どおり 0.5
+    pressure: t.touchType === "stylus" && t.force > 0 ? Math.min(1, t.force) : 0.5,
     button: type === "pointermove" ? -1 : 0, buttons: type === "pointerup" || type === "pointercancel" ? 0 : 1,
   }));
   // ほんもの の タッチ の ポインター イベント は、.draw-surface には とどけない（2かい かかない ように）
@@ -1839,6 +1843,8 @@ function eraseStroke() {
   trace.progress = 0;
   trace.inkD = "";
   trace.ink.setAttribute("d", "");
+  trace.penInk.textContent = "";
+  trace.penLast = null;
   trace.done.setAttribute("stroke-dasharray", `0 ${trace.len + 10}`);
   trace.ring.style.display = "";
   trace.cheered = false;
@@ -1879,14 +1885,42 @@ traceSvg.addEventListener("pointerdown", (e) => {
   trace.ring.style.display = "none";
   trace.inkD += `M${p.x.toFixed(1)} ${p.y.toFixed(1)} `;
   trace.ink.setAttribute("d", trace.inkD);
+  // ペン（Apple Pencil・S ペン など）で 筆圧 が とれる とき は、線 の 太さ を 筆圧 で かえる（2026-12-01 代表 ためし）
+  if (e.pointerType === "pen" && e.pressure > 0) {
+    if (!trace.pen) { trace.pen = true; trace.ink.setAttribute("stroke-opacity", 0); }
+  }
+  // いちど ペン で かいた もんだい は、とちゅう で ゆび に かえても その 線 で（ゆび は ふつう の 太さ）
+  if (trace.pen) {
+    const pr = penPressure(e);
+    trace.penLast = { x: p.x, y: p.y, w: penWidth(pr) };
+    penSeg(p, pr);
+  } else trace.penLast = null;
 });
+
+/* 筆圧 → 線 の 太さ。ゆび の 線（INK_WIDTH 14）を まんなか に、よわい と 6 くらい・つよい と 22 くらい
+   ・ゆび では 筆圧 が とれない ので つかわない（いつも INK_WIDTH の 1本 の 線）
+   ・きろく（trace.inkD）は いままで どおり 1本 の 線。AI・せんせい の カード は そちら を つかう */
+const penPressure = (e) => (e.pointerType === "pen" && e.pressure > 0 ? e.pressure : 0.5);
+const penWidth = (pr) => INK_WIDTH * (0.45 + 1.1 * Math.max(0, Math.min(1, pr)));
+function penSeg(p, pr) {
+  const a = trace.penLast;
+  if (!a) return;
+  const w = a.w * 0.6 + penWidth(pr) * 0.4;   // きゅう に かわらない ように ならす
+  trace.penInk.append(el("line", { x1: a.x.toFixed(1), y1: a.y.toFixed(1), x2: p.x.toFixed(1), y2: p.y.toFixed(1),
+    stroke: "#FF8A5B", "stroke-width": w.toFixed(1), "stroke-linecap": "round" }));
+  trace.penLast = { x: p.x, y: p.y, w };
+}
 
 traceSvg.addEventListener("pointermove", (e) => {
   if (!trace || e.pointerId !== trace.pointerId) return;
   // すばやく動かしたときに とびとびにならないよう、間の点も 全部つかう
   const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
   (events.length ? events : [e]).forEach((ev) => {
-    if (trace.pointerId !== null && !trace.finished) traceMove(toSvgPoint(ev));
+    if (trace.pointerId !== null && !trace.finished) {
+      const p = toSvgPoint(ev);
+      if (trace.penLast) penSeg(p, penPressure(ev));
+      traceMove(p);
+    }
   });
 });
 
@@ -1937,7 +1971,7 @@ function completeStroke() {
   const total = trace.lesson.strokes.length;
   if (k + 1 >= total) { finishTrace(); return; }
   // かけた かく を のこして、つぎの かく へ
-  trace.doneLayer.append(el("path", roadAttrs(trace.lesson.strokes[k], "#FFD27A")), trace.ink);
+  trace.doneLayer.append(el("path", roadAttrs(trace.lesson.strokes[k], "#FFD27A")), trace.ink, trace.penInk);
   setupStroke(k + 1);
   // せんかき の 2もんめ は つぎ の 絵 の なまえ で よびかける（2026-11-28）
   const nextPic = !trace.lesson.char && trace.linePics && trace.linePics.pics[k + 1];
