@@ -401,6 +401,8 @@
         <!-- 2026-11-10 横画面：ひだり に 記録（よむ もの）、みぎ に 設定 と ボタン（スクロール しなくても ボタン が 見える） -->
         <div class="parent-cols">
         <div class="parent-col parent-col-read">
+        <!-- 2026-12-01 代表：おうちの方への お知らせ（notice.js） -->
+        <p id="parent-notice-row" class="parent-notice-row hidden"><span id="parent-notice-text"></span><button id="parent-notice" class="sub-btn small" type="button">読む</button></p>
         <p id="parent-install-row" class="parent-install-row">ブラウザで開いています。<button id="parent-install" class="sub-btn small" type="button">ホーム画面への追加のしかた</button></p>
         <div class="parent-field parent-course">今日のおけいこ（年齢のめやす）
           <span class="parent-row">
@@ -460,6 +462,19 @@
         <input id="backup-file" type="file" accept=".json,application/json" hidden>
         <p id="backup-msg" class="parent-note"></p>
         <button id="backup-close" class="sub-btn small" type="button">閉じる</button>
+      </div>
+    </div>
+
+    <!-- おうちの方への お知らせ（2026-12-01 代表：βの家庭に 有料を始めることを とどける）notice.js -->
+    <div id="notice-modal" class="modal hidden">
+      <div class="modal-card notice-card">
+        <div class="install-head">
+          <span class="install-tag">おうちの方へ</span>
+          <p id="notice-title" class="parent-title"></p>
+        </div>
+        <div id="notice-body" class="notice-body"></div>
+        <p id="notice-from-menu" class="notice-note">あとで読むときは、保護者メニュー（右上の歯車を2秒長押し）から開けます。</p>
+        <button id="notice-close" class="big-btn" type="button">閉じる</button>
       </div>
     </div>
 
@@ -554,6 +569,7 @@
   <script src="sfx.js"></script>
   <script src="app.js"></script>
   <script src="install-guide.js"></script>
+  <script src="notice.js"></script>
   <script src="games.js"></script>
   <script src="games-new.js"></script>
   <!-- じゅんび が できたら じゅんび ちゅう の 画面 を けす（2026-11-29） -->
