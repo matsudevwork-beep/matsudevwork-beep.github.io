@@ -7,12 +7,15 @@
    ・ネットが ないときは 端末に ためて（200こ まで）、つながったら まとめて 送る
    ・送り先は おなじ住所の /api/events（Cloudflare）。サーバーが まだ ないときは ためておくだけ
    できごと：free_start（無料で はじめた）／lock_view（ロック画面）／trial_start／paid_start
+           ／open（その日 はじめて ひらいた。1台 1日 1回。βの あいだ も 数える＝2026-12-03 代表）
+   ・代表 の 端末 は 数えない：住所 の うしろ に ?me=1 を つけて ひらく（＝下 の「送る」チェック を 外す と おなじ）。
+     もどす のは ?me=0。ホーム画面 の アプリ は ブラウザ と 記録 が べつ なので、そちら は 保護者メニュー → プラン の チェック で
    ========================================================= */
 (function () {
   const KEY = "bunyu-track-v1";
   const ENDPOINT = "/api/events";
   const MAX_QUEUE = 200;
-  const ALLOWED = new Set(["free_start", "lock_view", "trial_start", "trial_summary", "paid_start"]);   // trial_summary：3日間のようす を 見た（s=1 は おわった あと）2026-11-26
+  const ALLOWED = new Set(["free_start", "lock_view", "trial_start", "trial_summary", "paid_start", "open"]);   // trial_summary：3日間のようす を 見た（s=1 は おわった あと）2026-11-26
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } };
   const save = (r) => { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) {} };
@@ -66,6 +69,31 @@
     save(r);
   }
 
-  window.Track = { track, flush, setOff, isOff: () => !!load().off };
+  // その日 はじめて ひらいた とき だけ 1回（日付 は 端末 の 日付。ひらいた まま 日 を こえた とき も 数える）
+  const localDay = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  function countOpen() {
+    const r = load();
+    if (r.off) return;
+    const today = localDay();
+    if (r.openDay === today) return;
+    r.openDay = today;
+    save(r);
+    track("open");
+  }
+
+  // ?me=1：この 端末 は 数えない（代表 の 端末）／?me=0：もどす。住所 から me だけ 消す
+  try {
+    const u = new URL(location.href);
+    const me = u.searchParams.get("me");
+    if (me === "1" || me === "0") {
+      setOff(me === "1");
+      u.searchParams.delete("me");
+      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    }
+  } catch (e) {}
+
+  window.Track = { track, flush, setOff, isOff: () => !!load().off, countOpen };
   window.addEventListener("online", flush);
+  countOpen();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") countOpen(); });
 })();

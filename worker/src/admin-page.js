@@ -52,6 +52,7 @@ const HTML = `<!doctype html>
   </section>
   <section id="list" class="hidden">
     <p class="note">新しい連絡が来ると、代表のメールにお知らせが届きます（同じ人からは30分に1回）。お返事は、相手が次にアプリを開いたときに届きます。相手のアプリには、送った直後に「2日以内には必ずお返事いたします」と自動で出ています（代表がお返事するまで1回だけ）。</p>
+    <div id="opens" class="card"><b>きょう ひらいた 端末：<span id="opensToday">…</span></b><p id="opensDays" class="note"></p></div>
     <div id="threads"></div>
   </section>
   <section id="chat" class="hidden">
@@ -78,7 +79,15 @@ function show(name) {
   $("logout").classList.toggle("hidden", name === "login");
   if (name !== "chat") $("title").textContent = "ぶにゅう 管理ページ";
 }
+async function loadOpens() {
+  const j = await api("opens");
+  if (!j.ok) return;
+  const n = (d) => (j.days.find((x) => x.day === d) || { n: 0 }).n;
+  $("opensToday").textContent = n(j.today) + "台";
+  $("opensDays").textContent = j.days.length ? "さいきん：" + j.days.slice(0, 7).map((x) => x.day.slice(5).replace("-", "/") + " " + x.n + "台").join("・") + "（1台 1日 1回。代表 の 端末 は ?me=1 で 外す）" : "まだ 数えて いません。";
+}
 async function loadList() {
+  loadOpens().catch(() => {});
   const j = await api("threads");
   show("list");
   const box = $("threads");

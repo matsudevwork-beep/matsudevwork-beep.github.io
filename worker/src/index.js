@@ -19,7 +19,10 @@ const CODE_TTL = 10 * 60 * 1000;
 const MAX_TRIES = 5;
 const MAX_DEVICES = 5;
 const GRACE = 3 * DAY;               // 期限 の あと 少し まつ（電波 が ない 日 も あるので）
-const EVENTS = new Set(["free_start", "lock_view", "trial_start", "trial_summary", "paid_start"]);   // trial_summary：3日間のようす を 見た（s=1 は おわった あと）2026-11-26
+const EVENTS = new Set(["free_start", "lock_view", "trial_start", "trial_summary", "paid_start", "open"]);   // trial_summary：3日間のようす を 見た（s=1 は おわった あと）2026-11-26
+// open：その日 はじめて ひらいた（1台 1日 1回。βの あいだ も 数える。2026-12-03 代表）
+const JST = 9 * 60 * 60 * 1000;      // 日付 は 日本時間 で（2026-12-03：まえ は 世界時間 で、朝9時 に 日 が かわって いた）
+const jstDay = (t) => new Date(t + JST).toISOString().slice(0, 10);
 const ACTIVE = new Set(["active", "trialing", "past_due"]);   // past_due：カード の 更新 まち（すぐ 止めない）
 
 import { adminPage } from "./admin-page.js";
@@ -168,10 +171,15 @@ async function events(req, env) {
   const stmts = [];
   for (const e of body.events) {
     if (!e || !EVENTS.has(e.e) || typeof e.t !== "number" || e.t > now + DAY || e.t < now - 90 * DAY) continue;
-    const day = new Date(e.t).toISOString().slice(0, 10);
+    const day = jstDay(e.t);
     const genre = typeof e.g === "string" && /^[a-z]{1,12}$/.test(e.g) ? e.g : null;
     const stage = Number.isInteger(e.s) && e.s >= 0 && e.s < 100 ? e.s : null;
     const fromTrial = typeof e.fromTrial === "boolean" ? (e.fromTrial ? 1 : 0) : null;
+    if (e.e === "open") {   // 1台 1日 1回 だけ（端末 が 2回 送って きても ふえない）
+      stmts.push(env.DB.prepare("INSERT INTO events (day, device, name) SELECT ?, ?, 'open' WHERE NOT EXISTS (SELECT 1 FROM events WHERE day = ? AND device = ? AND name = 'open')")
+        .bind(day, device, day, device));
+      continue;
+    }
     stmts.push(env.DB.prepare("INSERT INTO events (day, device, name, genre, stage, from_trial) VALUES (?, ?, ?, ?, ?, ?)")
       .bind(day, device, e.e, genre, stage, fromTrial));
   }
@@ -358,6 +366,11 @@ async function adminApi(path, req, env) {
       FROM chat_threads t ORDER BY t.last_at DESC LIMIT 100`).all();
     return json({ ok: true, threads: r.results || [] });
   }
+  if (path === "opens") {   // さいきん 14日 の「ひらいた 端末 の 数」（2026-12-03）
+    const r = await env.DB.prepare("SELECT day, COUNT(DISTINCT device) AS n FROM events WHERE name = 'open' AND day >= ? GROUP BY day ORDER BY day DESC")
+      .bind(jstDay(Date.now() - 13 * DAY)).all();
+    return json({ ok: true, today: jstDay(Date.now()), days: r.results || [] });
+  }
   if (typeof body.thread !== "string" || !/^[0-9a-f]{64}$/.test(body.thread)) return json({ ok: false }, 400);
   if (path === "thread") {
     await env.DB.prepare("UPDATE chat_threads SET unread = 0 WHERE thread = ?").bind(body.thread).run();
@@ -411,6 +424,7 @@ export default {
         case "/api/admin/login-start": return await adminLoginStart(req, env, ctx);
         case "/api/admin/login-finish": return await adminLoginFinish(req, env);
         case "/api/admin/threads": return await adminApi("threads", req, env);
+        case "/api/admin/opens": return await adminApi("opens", req, env);
         case "/api/admin/thread": return await adminApi("thread", req, env);
         case "/api/admin/reply": return await adminApi("reply", req, env);
         case "/api/admin/logout": return await adminApi("logout", req, env);

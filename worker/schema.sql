@@ -3,9 +3,9 @@
 
 -- 名前のない 数（90日で 消す）
 CREATE TABLE IF NOT EXISTS events (
-  day TEXT NOT NULL,          -- 2026-12-01（日付だけ。時刻は 持たない）
+  day TEXT NOT NULL,          -- 2026-12-01（日付だけ・日本時間。時刻は 持たない）
   device TEXT NOT NULL,       -- 端末の でたらめな番号 の ハッシュ
-  name TEXT NOT NULL,         -- free_start / lock_view / trial_start / paid_start
+  name TEXT NOT NULL,         -- free_start / lock_view / trial_start / paid_start / open（その日 はじめて ひらいた・1台1日1回。2026-12-03）
   genre TEXT,                 -- ロック画面の ジャンル
   stage INTEGER,              -- ロック画面の ステージ
   from_trial INTEGER          -- paid_start の とき：トライアルから？
