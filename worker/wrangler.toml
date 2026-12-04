@@ -22,7 +22,7 @@ crons = ["17 3 * * *"]
 
 [vars]
 MAIL_FROM = "ぶにゅう <no-reply@bunew.app>"   # 2026-11-29 Resend で bunew.app を 確認ずみ
-FOUNDER_PRICES = ""   # 先着50家庭 の 値段 の 番号（Stripe 本番 の price_…。月額,年額 を カンマ で）。から の あいだ は 先着 を 出さない
+FOUNDER_PRICES = "price_1Uhr3WPZQwaX61jt3a251tDp,price_1Uhr4NPZQwaX61jtWofKDDBQ"   # 先着50家庭 の 値段 の 番号（Stripe 本番。580円 毎月,5,800円 毎年。2026-12-01 代表）。から に すると 先着 を 出さない
 
 # ---------------------------------------------------------
 # 開発用（2026-11-24 代表：本番 と 開発 の 2つ）

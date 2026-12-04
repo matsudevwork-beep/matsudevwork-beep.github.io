@@ -10,8 +10,13 @@
    ========================================================= */
 
 // 支払いページ（Stripe の 支払いリンク）。代表 が Stripe で 作ったら 入れる。空 の あいだ は「準備中」
-// 本番（お金 が 動く）。本番 の 申請 の あと に 入れる
-const PAY_LINKS_LIVE = { monthly: "", yearly: "", founderMonthly: "", founderYearly: "" };
+// 本番（お金 が 動く）。2026-12-03 代表 が Stripe 本番 で 作成（秘密 では ない）
+const PAY_LINKS_LIVE = {
+  monthly: "https://buy.stripe.com/7sY4gB8Y0a4jfuJ1nagIo00",          // 月額 780円
+  yearly: "https://buy.stripe.com/14A3cx0rugsHdmB4zmgIo01",           // 年額 7,800円
+  founderMonthly: "https://buy.stripe.com/4gM4gB3DGb8n1DTgi4gIo02",   // 先着 月額 580円（50回 で 止まる）
+  founderYearly: "https://buy.stripe.com/6oU8wR8Y0gsHgyN5DqgIo03",    // 先着 年額 5,800円（50回 で 止まる）
+};
 // テスト（お金 は 動かない）。開発用 の 住所 と パソコン だけ で つかう（2026-11-26 代表 が 作成。秘密 では ない）
 const PAY_LINKS_TEST = {
   monthly: "https://buy.stripe.com/test_fZucN43RL2n3dbfbNk6kg00",   // 月額 780円
@@ -20,7 +25,9 @@ const PAY_LINKS_TEST = {
 };
 const PAY_LINKS = Plan.dev() ? PAY_LINKS_TEST : PAY_LINKS_LIVE;
 // 解約・カード の 変更（Stripe の カスタマーポータル。購入 した メールアドレス で 入る）2026-11-26 代表 が 作成
-const PORTAL_LINK = Plan.dev() ? "https://billing.stripe.com/p/login/test_fZucN43RL2n3dbfbNk6kg00" : "";   // 本番 は 申請 の あと
+// 本番 の ポータル は 2026-12-04 代表 が 作成
+const PORTAL_LINK = Plan.dev() ? "https://billing.stripe.com/p/login/test_fZucN43RL2n3dbfbNk6kg00"
+  : "https://billing.stripe.com/p/login/7sY4gB8Y0a4jfuJ1nagIo00";
 const PAY_API = "/api/paid";
 const PAID_RECHECK_MS = 3 * Plan.DAY;   // 3日 に 1かい、まだ 払って いるか 聞きなおす
 
