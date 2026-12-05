@@ -643,6 +643,12 @@ html, body {
   width: 84px; height: 84px; border-radius: 24px; background: #FFF6E8; border: 3px solid var(--accent);
   touch-action: manipulation;
 }
+/* えらんだ こたえ が わかる ように（2026-12-05 代表） */
+.count-choice.right { background: #49B36A; border-color: #2E8B4A; color: #fff; animation: choicepop .45s ease-out; }
+@keyframes choicepop { 0% { transform: scale(1); } 45% { transform: scale(1.25); } 100% { transform: scale(1.1); } }
+.count-choice.right, .count-choice.wrong { transform: scale(1.1); }
+.count-choice.wrong { background: #FBE3E0; border-color: #E0675A; animation: shake .4s; }
+.count-choices.done .count-choice:not(.right):not(.wrong) { opacity: .35; }
 /* みち つなぎ */
 .road-wrap { display: grid; grid-template-columns: 62px 300px 62px; grid-template-rows: repeat(var(--n), 1fr); align-items: center; justify-content: center; }
 /* いりぐち・でぐち：パズル に くっつく みじかい みち の うえ に あいぼう／おうち */

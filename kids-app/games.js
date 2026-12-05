@@ -308,16 +308,25 @@ GAMES.count = (g) => {
       const c = document.createElement("button");
       c.className = "count-choice";
       c.textContent = v;
+      // 2026-12-05 代表：どれ を えらんだ か 見て わかる ように。せいかい は みどり に して ほか を うすく、ちがう とき は あかく ゆれて から やりなおし
       c.onclick = () => {
-        if (g.finished) return;
+        if (g.finished || choiceBox.classList.contains("done")) return;
         speak(NUM_WORDS[v], true);
-        if (v === answer) gameDone(`せいかい！ ${countWord(answer, "こ")}！`);
-        else {
+        choiceBox.classList.add("done");
+        if (v === answer) {
+          c.classList.add("right");
+          setTimeout(() => gameDone(`せいかい！ ${countWord(answer, "こ")}！`), 700);
+        } else {
           g.miss += 1;
+          c.classList.add("wrong");
           say(gameBubble, "もういちど かぞえて みよう", true);
-          counted = 0;
-          box.querySelectorAll(".count-item").forEach((x) => { x.classList.remove("on"); x.querySelector(".count-num").textContent = ""; });
-          choiceBox.classList.add("hidden");
+          setTimeout(() => {
+            counted = 0;
+            box.querySelectorAll(".count-item").forEach((x) => { x.classList.remove("on"); x.querySelector(".count-num").textContent = ""; });
+            choiceBox.classList.add("hidden");
+            choiceBox.classList.remove("done");
+            c.classList.remove("wrong");
+          }, 900);
         }
       };
       choiceBox.append(c);
