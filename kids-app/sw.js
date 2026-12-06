@@ -9,11 +9,18 @@ const CACHE = "bunyu-" + self.OFFLINE_VERSION;
 // さいしょ は 画面 と しくみ（html・css・js・アイコン）だけ。絵 と 声 は つかった とき に とっておく
 // 有料・トライアル の とき だけ、アプリ が「ぜんぶ とっておいて」と たのむ（2026-11-24 代表：ネット なし は 有料 の 特典）
 const isCore = (f) => f === "./" || /\.(html|css|js|webmanifest)$/.test(f) || /^icon-|^favicon/.test(f);
+// 4こ ずつ じゅんばん に とっておく（2026-12-06：いっぺん に 約1,700こ たのむ と、子ども が おした 絵・声 が
+// その うしろ に ならんで 1ぷん ちかく 出なかった。少しずつ なら おした もの が わりこめる）
+const CACHE_LANES = 4;
 function cacheList(list) {
-  return caches.open(CACHE).then((c) =>
+  return caches.open(CACHE).then((c) => {
     // 1こ ずつ とっておく（どれか 1こ が とれなくても、ほか は のこす）。もう ある もの は とばす
-    Promise.all(list.map((f) => c.match(f).then((hit) => hit ||
-      fetch(f, { cache: "no-cache" }).then((res) => (res.ok ? c.put(f, res) : null)).catch(() => {})))));
+    const one = (f) => c.match(f).then((hit) => hit ||
+      fetch(f, { cache: "no-cache" }).then((res) => (res.ok ? c.put(f, res) : null)).catch(() => {}));
+    let i = 0;
+    const lane = () => (i < list.length ? one(list[i++]).then(lane) : null);
+    return Promise.all(Array.from({ length: CACHE_LANES }, lane));
+  });
 }
 
 self.addEventListener("install", (e) => {
