@@ -300,9 +300,33 @@
         <div class="thanks-right">
           <p class="thanks-sub">この端末で、有料プランが使えるようになりました。</p>
           <ul id="thanks-list" class="thanks-list"></ul>
-          <p id="thanks-letter" class="thanks-letter"></p>
+          <div class="thanks-letter">
+            <p id="thanks-letter"></p>
+            <button id="thanks-chat" class="sub-btn thanks-chat hidden">チャットで連絡する</button>
+          </div>
         </div>
       </div>
+    </div>
+
+    <!-- 2026-12-06 代表：子ども に 見せる「ありがとう」。カギ が ぱかっと ひらいて、あいぼう が とびだす。こぐまん の 声 -->
+    <div id="kid-thanks" class="modal kid-thanks hidden">
+      <div class="kt-stage" aria-hidden="true">
+        <div id="kt-burst" class="kt-burst"></div>
+        <svg class="kt-lock" viewBox="0 0 64 64">
+          <g class="kt-shackle">
+            <path d="M19 30V22a13 13 0 0 1 26 0v8" fill="none" stroke="#9C7A5E" stroke-width="7" stroke-linecap="round"/>
+            <path d="M19 30V22a13 13 0 0 1 26 0v8" fill="none" stroke="#C9A585" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
+          </g>
+          <rect x="9" y="27" width="46" height="32" rx="13" fill="#FFC95C" stroke="#E0952F" stroke-width="3"/>
+          <ellipse cx="22" cy="33" rx="7" ry="3" fill="#FFF" opacity=".55"/>
+          <circle cx="24" cy="42" r="3.2" fill="#5A4636"/><circle cx="40" cy="42" r="3.2" fill="#5A4636"/>
+          <path d="M28 46q4 5 8 0" fill="#5A4636" stroke="#5A4636" stroke-width="2" stroke-linecap="round"/>
+          <ellipse cx="17.5" cy="48" rx="4" ry="2.6" fill="#F48C7F" opacity=".6"/><ellipse cx="46.5" cy="48" rx="4" ry="2.6" fill="#F48C7F" opacity=".6"/>
+        </svg>
+        <div id="kt-pets" class="kt-pets"></div>
+      </div>
+      <p id="kt-bubble" class="kt-bubble"></p>
+      <button id="kt-ok" class="big-btn kt-ok">うん！</button>
     </div>
 
     <!-- 2026-11-24 プラン（料金・トライアル・有料の確認・安心のしくみ）。保護者のカギの先だけで開く -->

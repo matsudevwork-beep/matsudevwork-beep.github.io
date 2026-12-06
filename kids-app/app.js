@@ -3196,6 +3196,11 @@ onTap($("gate-ok"), () => {
   }
   if (PG.checkGateAnswer(gateQ, gateIn)) {
     gateWrong = { wrong: 0, lockUntil: 0 };
+    // 2026-12-06 代表：OK を おした 指 の「あと から くる クリック」が、下 に 出た 保護者メニュー の
+    // 「データをすべて消す」に 当たって 確認 が 出た → 0.6秒 だけ クリック を すてる
+    const swallow = (e) => { if (e.detail > 0) { e.stopPropagation(); e.preventDefault(); } };
+    document.addEventListener("click", swallow, true);
+    setTimeout(() => document.removeEventListener("click", swallow, true), 600);
     $("gate-modal").classList.add("hidden");
     const next = gateAfter; gateAfter = null;
     (next || openParentMenu)();

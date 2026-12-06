@@ -1,6 +1,6 @@
 /* ネット なし でも つかう ため に とっておく ファイル（じどう で つくる ファイル。手 で なおさない）
    つくりなおし：node tools/build_offline_list.js */
-self.OFFLINE_VERSION = "c718bd7d57";
+self.OFFLINE_VERSION = "333c6ff1ac";
 self.OFFLINE_FILES = [
   "./",
   "ai/hira-model.js",
@@ -730,6 +730,7 @@ self.OFFLINE_FILES = [
   "audio/pet-042-animal.mp3",
   "audio/pet-042-car.mp3",
   "audio/pet-042-veggie.mp3",
+  "audio/pet-044-animal.mp3",
   "audio/pet-045-animal.mp3",
   "audio/pet-045-car.mp3",
   "audio/pet-045-veggie.mp3",

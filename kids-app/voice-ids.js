@@ -113,6 +113,7 @@ const VOICE_IDS = {
   "いっぱいたべたねぼくもっとおおきくなれるんだ":{"animal":"pet-042-animal",
   "car":"pet-042-car",
   "veggie":"pet-042-veggie"},
+  "やったぜんぶのあそびができるようになったよこれからもいっしょにあそぼうね":{"animal":"pet-044-animal"},
   "おなかいっぱいあしたまたおおきくなるね":{"animal":"pet-045-animal",
   "car":"pet-045-car",
   "veggie":"pet-045-veggie"},

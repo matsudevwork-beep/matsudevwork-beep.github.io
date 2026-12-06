@@ -102,36 +102,52 @@ function maybeTrialEnd() {
    ・保護者：確認 が できた とき に 1かい。あいぼう 3体 が そろって、ひらいた もの と 代表 から の ひとこと
    ・子ども：「お子さまに見せる」か、つぎ に ホーム に きた とき、あいぼう が よろこぶ（お金 の 話 は しない） */
 // 代表 から の ひとこと（【代表 が 直す】たたき台）
-const THANKS_LETTER = "ぶにゅうは、3人の男の子を育てている母が、わが子と一緒に作っているアプリです。選んでくださって、本当にありがとうございます。毎月、新しい遊びとあいぼうを<span class=\"nobr\">お届けします。</span>「ここが使いにくい」「こんな遊びがほしい」など、<span class=\"nobr\">お気軽に</span>チャットへご連絡ください！";
+// 2026-12-06 代表：感謝 を もう少し・「一緒に 成長 を 見守りましょう」・チャット の 案内
+const THANKS_LETTER = "ぶにゅうを選んでくださって、本当にありがとうございます。<br>ぶにゅうは、3人の男の子を育てている母が、わが子と一緒に作っているアプリです。毎月、新しい遊びとあいぼうを<span class=\"nobr\">お届けします。</span><br>これから、お子さまの成長を<span class=\"nobr\">一緒に</span>見守っていきましょう。<br>気になることやリクエストがありましたら、<span class=\"nobr\">お気軽に</span>チャットへご連絡ください！";
 // あいぼう 3体 は レベル を そろえる（2026-11-26 代表：レベル3）
 const THANKS_STAGE = 3;
+// 絵 の 枠 は ましかく（2026-12-06 代表：たて長 の 枠 で 絵 が 横 に つぶれて 見えた）
 const thanksPets = () => Object.keys(PET_TYPES).map((t) => `<div class="thanks-pet">${makePetSVG(t, THANKS_STAGE)}</div>`).join("");
 function showThanks() {
   const pets = thanksPets();
   $("thanks-pets").innerHTML = pets;
   const items = [
     "すべての遊びが、ぜんぶ",
-    "すべてのあいぼう・レベル10まで",
+    "あいぼう3体・レベル10まで",
     "きょうだい3人まで",
     "オフライン対応",
     "毎月、新作の遊びとあいぼうを追加！",
   ];
   $("thanks-list").innerHTML = items.map((x) => `<li>${x}</li>`).join("");
   $("thanks-letter").innerHTML = jpBreaks(THANKS_LETTER).replace(/(<span class="nobr">[^<]*)<wbr>/g, "$1");
+  $("thanks-chat").classList.toggle("hidden", typeof CHAT_ON === "undefined" || !CHAT_ON);
   $("thanks-confetti").innerHTML = Array.from({ length: 24 }, (_, i) =>
     `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 8) * 0.25}s;background:${["#F6B26B", "#7EC8E3", "#F49AC1", "#9BD67B", "#FFD966"][i % 5]}"></i>`).join("");
   $("thanks-modal").classList.remove("hidden");
 }
-// 子ども：あいぼう が よろこぶ
+// 子ども：カギ が ぱかっと ひらいて、あいぼう 3体 が とびだす → こぐまん が よろこぶ（2026-12-06 代表：こぐまん の 声 で）
+const KID_THANKS_TEXT = "やったー！ ぜんぶの あそびが できるように なったよー！ これからも いっしょに あそぼうね";
 function kidThanks() {
   const rec = Plan.load();
   if (!rec.thanksKid) return false;
   delete rec.thanksKid;
   Plan.save(rec);
-  const pets = thanksPets();
-  showModal(`<div class="thanks-pets kid">${pets}</div>`, "やったー！ ぜんぶの あそびが ひらいたよ！<br>これからも いっしょに あそぼうね", "うん！", () => {});
-  speak("やったー！ ぜんぶの あそびが ひらいたよ！ これからも いっしょに あそぼうね", true);
-  if (typeof petMood === "function") petMood("happy", 2600);
+  // こぐまん を まんなか に
+  const order = ["car", "animal", "veggie"].filter((t) => PET_TYPES[t]);
+  $("kt-pets").innerHTML = order.map((t, i) => `<div class="kt-pet kt-pet-${i}">${makePetSVG(t, THANKS_STAGE)}</div>`).join("");
+  $("kt-burst").innerHTML = Array.from({ length: 12 }, (_, i) =>
+    `<i style="--a:${i * 30}deg;background:${["#FFD966", "#F49AC1", "#7EC8E3", "#9BD67B"][i % 4]}"></i>`).join("");
+  $("kt-bubble").textContent = "";
+  const box = $("kid-thanks");
+  box.classList.remove("hidden", "play");
+  void box.offsetWidth;   // うごき を さいしょ から
+  box.classList.add("play");
+  // カギ が ひらいて、あいぼう が 着地 した ころ に しゃべる
+  clearTimeout(box._t);
+  box._t = setTimeout(() => {
+    $("kt-bubble").textContent = KID_THANKS_TEXT.replace("なったよー！ ", "なったよー！\n");
+    speakOwn("pet-044-animal", KID_THANKS_TEXT, true);
+  }, 1500);
   return true;
 }
 
@@ -283,12 +299,21 @@ function renderPlanNote() {
   $("parent-course-edit").classList.toggle("plan-locked", !Plan.can("courseEdit"));
 }
 
+// プラン が かわった かも しれない ので、うしろ に 見えて いる 画面 を 描きなおす
+// （2026-12-06 代表：有料 に なった のに、アプリ を 開きなおす まで ロック の まま だった）
+function refreshForPlan() {
+  if (!$("parent-menu").classList.contains("hidden")) openParentMenu();
+  if (currentScreenIs("study")) renderStudyMenu();
+  else if (currentScreenIs("select")) { renderSelect(); renderKidPicker(); }
+}
+
 /* ---------- ボタン を つなぐ・ひらいた とき（app.js の $ など が できて から） ---------- */
 document.addEventListener("DOMContentLoaded", () => {
   // もどる：確認 の 画面 なら 始める 画面 へ、始める 画面 なら とじる
   $("plan-close").onclick = () => {
     if ($("plan-modal").dataset.view === "verify") { planView("main"); return; }
     $("plan-modal").classList.add("hidden");
+    refreshForPlan();
   };
   $("plan-to-verify").onclick = () => { openVerify(); if (!$("app").classList.contains("rot")) setTimeout(() => $("verify-email").focus(), 50); };   // まわして いる とき は 欄 を おして から 入力 シート
   $("plan-trial").onclick = () => {
@@ -367,7 +392,15 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   $("parent-plan").onclick = () => openPlanModal();
   $("plan-trial-summary").onclick = () => showTrialSummary();
-  $("thanks-close").onclick = () => { $("thanks-modal").classList.add("hidden"); if (currentScreenIs("study")) renderStudyMenu(); };
+  $("thanks-close").onclick = () => { $("thanks-modal").classList.add("hidden"); refreshForPlan(); };
+  $("thanks-chat").onclick = () => { $("thanks-modal").classList.add("hidden"); refreshForPlan(); openChat(); };
+  $("kt-ok").onclick = () => {
+    const box = $("kid-thanks");
+    clearTimeout(box._t);
+    box.classList.add("hidden");
+    box.classList.remove("play");
+    if (typeof petMood === "function") petMood("happy", 2600);
+  };
   $("thanks-kid").onclick = () => {
     $("thanks-modal").classList.add("hidden");
     $("parent-menu").classList.add("hidden");
