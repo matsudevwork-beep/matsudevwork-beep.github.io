@@ -143,18 +143,30 @@ $("parent-notice").onclick = () => openNotice(true);
   openParentMenu = function () { orig.apply(this, arguments); noticeBadges(); };
 })();
 
-(function autoShowNotice() {
-  if (noticeDev() && new URLSearchParams(location.search).get("notice") === "1") {
-    const n = noticeNow(); if (n) { const r = noticeLoad(); delete r[n.id]; noticeSave(r); }
-  }
+// ひらいた とき に 1回 出す（その日 まだ で、3回 まで）
+function noticeTryAuto() {
   noticeBadges();
   const n = noticeNow();
   if (!noticeUnread(n)) return;
   const rec = noticeLoad()[n.id] || {};
   if ((rec.auto || 0) >= NOTICE_MAX_AUTO || rec.autoDay === noticeDay()) return;
-  // ホーム画面に追加 の 案内 が 出ている ときは 出さない（つぎ に ひらいた とき）
   setTimeout(() => {
-    if (!$("install-modal").classList.contains("hidden")) return;
+    if (document.visibilityState === "hidden") return;
+    if (!$("notice-modal").classList.contains("hidden")) return;
+    // ホーム画面に追加 の 案内・保護者メニュー・カギ が 出ている ときは 出さない（つぎ に ひらいた とき）
+    if (["install-modal", "parent-menu", "gate-modal"].some((id) => $(id) && !$(id).classList.contains("hidden"))) return;
     openNotice(false);
   }, 900);
+}
+
+(function autoShowNotice() {
+  if (noticeDev() && new URLSearchParams(location.search).get("notice") === "1") {
+    const n = noticeNow(); if (n) { const r = noticeLoad(); delete r[n.id]; noticeSave(r); }
+  }
+  noticeTryAuto();
 })();
+
+// 2026-12-07 代表：ホーム画面 の アプリ は うら で ひらいた まま の ことが 多く、もどった とき は 読みこみ なおさない。
+// 12/6 に ひらいて 12/7 に もどった 端末 では、お知らせ も はぐるま の ふだ も 出ず、保護者メニュー を ひらいて はじめて 出た。
+// → もどった とき（画面 が 見えた とき）にも 日付 を 見なおす
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") noticeTryAuto(); });
