@@ -404,7 +404,10 @@ document.addEventListener("DOMContentLoaded", () => {
   $("thanks-kid").onclick = () => {
     $("thanks-modal").classList.add("hidden");
     $("parent-menu").classList.add("hidden");
-    goHome();   // ホーム で あいぼう が よろこぶ（maybeTrialEnd → kidThanks）
+    // 2026-12-09 代表：本番 で 買った あと 押したら 何も 出なかった（あたらしい ブラウザ で あいぼう を まだ えらんで いない → ホーム に 行けず、
+    // ホーム で 出す しくみ だった）→ その 場 で すぐ 出す。あいぼう が いれば うしろ は ホーム（「うん！」の あと よろこぶ）
+    if (state.petType) goHome();
+    kidThanks();
   };
   (function onOpen() {
     const rec = Plan.load();
