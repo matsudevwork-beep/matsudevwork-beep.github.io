@@ -2454,8 +2454,11 @@ function storyPointer(e, type) {
     const d = story.downAt;
     if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10 && Date.now() - d.t < 500) {
       let i = charAt(e.clientX, e.clientY);
+      const hit = i;   // おした 字 そのもの
       if (i > 0 && SMALL_KANA.test(story.chars[i].ch)) i -= 1;   // ゃ など は まえ の 字 と いっしょ に
-      if (i >= 0 && i <= d.progress) readStoryChar(i);
+      // 2026-12-10 代表：しょべるん・きゃろ・ちょうちょ の「ょ」「ゃ」を おすと「しょ」が 2かい よまれた
+      //   → まえ の 字 で なく、おした 小さい 字 が もう せん を ひいて あった とき だけ もういちど よむ
+      if (i >= 0 && hit <= d.progress) readStoryChar(i);
     }
     return;
   }
@@ -2470,8 +2473,12 @@ function storyPointer(e, type) {
   // じゅんばん どおり（つぎ の もじ から 2もじ さき まで）なら すすむ
   if (i > story.progress && i <= nextReadable() + 2) {
     for (let k = story.progress + 1; k <= i; k++) story.chars[k].el.classList.add("read");
+    const before = story.progress;
     story.progress = i;
-    readStoryChar(i);
+    // 小さい 字（ょ など）に いきなり ゆび が きた とき は、まえ の 字 と いっしょ に「しょ」と よむ（だまらない ように）
+    //   まえ の 字 を もう よんで いた とき は よまない（2かい に ならない ように）
+    if (i > 0 && SMALL_KANA.test(story.chars[i].ch)) { if (i - 1 > before) readStoryChar(i - 1); }
+    else readStoryChar(i);
     markStoryNext();
     if (nextReadable() >= story.chars.length) pageDone();
   }
