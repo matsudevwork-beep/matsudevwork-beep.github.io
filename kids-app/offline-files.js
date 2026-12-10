@@ -1,6 +1,6 @@
 /* ネット なし でも つかう ため に とっておく ファイル（じどう で つくる ファイル。手 で なおさない）
    つくりなおし：node tools/build_offline_list.js */
-self.OFFLINE_VERSION = "73da357303";
+self.OFFLINE_VERSION = "e5d58c0297";
 self.OFFLINE_FILES = [
   "./",
   "ai/hira-model.js",
@@ -1605,21 +1605,6 @@ self.OFFLINE_FILES = [
   "img/line/tree.webp",
   "img/line/turtle.webp",
   "img/line/water.webp",
-  "img/shop/apple.webp",
-  "img/shop/banana.webp",
-  "img/shop/basket.webp",
-  "img/shop/bread.webp",
-  "img/shop/carrot.webp",
-  "img/shop/egg.webp",
-  "img/shop/fish.webp",
-  "img/shop/icecream.webp",
-  "img/shop/mikan.webp",
-  "img/shop/onigiri.webp",
-  "img/shop/peach.webp",
-  "img/shop/shelf.webp",
-  "img/shop/strawberry.webp",
-  "img/shop/tomato.webp",
-  "img/shop/watermelon.webp",
   "img/story/imomushi-p01.webp",
   "img/story/imomushi-p02.webp",
   "img/story/imomushi-p03.webp",
