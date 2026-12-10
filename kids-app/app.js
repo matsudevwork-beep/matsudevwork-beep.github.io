@@ -2350,7 +2350,8 @@ function renderPage() {
     box.style.setProperty("--sch", size + "px");
     build(size, size / 2);
   }
-  Object.assign(story, { text: text.replace(/\//g, " "), chars, progress: -1, done: false, pointerId: null, helpTimer: null, lastIdx: -1, timers: [] });
+  Object.assign(story, { text: text.replace(/\//g, " "), chars, progress: -1, done: false, pointerId: null, helpTimer: null, lastIdx: -1, timers: [],
+    sayQ: [], saying: false, colored: -1, fingerDone: false, run: {} });
   markStoryNext();
 }
 
@@ -2424,7 +2425,51 @@ function readStoryChar(i) {
   if (id) speakId(id, kanaVoiceChar(ch), true);
 }
 
+/* なぞった 字 を、声 に あわせて 1もじ ずつ じゅんばん に よむ（2026-12-10 代表：はやく なぞると 字 を とばして いた）
+   ・ゆび が さき に いって も、声 は 1もじ ずつ さいご まで よむ（まえ の 声 を きらない・とばした 字 も よむ）
+   ・字 の 色 は その 字 の 声 が はじまった とき に かわる
+   ・ゆび が 声 より 4もじ いじょう さき に いったら、「つぎ の 字」の しるし は 声 が おいつく まで まつ
+   ・ページ の さいご の 字 を よみおわって から「いいね！」と「つぎの ページ」 */
+const SAY_AHEAD = 4;      // ゆび が 声 より さき に いける 字 の かず
+const SAY_MIN_MS = 200;   // 1もじ の あいだ の みじかい めやす（音 なし の とき も 1もじ ずつ 色 が かわる）
+const isVoiceUnit = (k) => { const c = story.chars[k]; return c && !isMark(c.ch) && c.ch !== "ー" && !SMALL_KANA.test(c.ch); };
+function queueStoryVoice(from, to) {
+  for (let k = from; k <= to; k++) if (isVoiceUnit(k)) story.sayQ.push(k);
+  pumpStoryVoice();
+}
+function colorStoryTo(k) {
+  // その 字 の あと の ゃ・ー も いっしょ に
+  while (k + 1 < story.chars.length && (SMALL_KANA.test(story.chars[k + 1].ch) || story.chars[k + 1].ch === "ー")) k++;
+  for (let j = story.colored + 1; j <= k; j++) story.chars[j].el.classList.add("read");
+  story.colored = Math.max(story.colored, k);
+}
+function pumpStoryVoice() {
+  if (story.saying) return;
+  const run = story.run;
+  const alive = () => story && story.run === run && $("screen-story").classList.contains("active");
+  if (!story.sayQ.length) {
+    if (story.fingerDone && !story.done) { colorStoryTo(story.chars.length - 1); whenQuiet(() => { if (alive() && !story.done) pageDone(); }); }
+    return;
+  }
+  const k = story.sayQ.shift();
+  story.saying = true;
+  colorStoryTo(k);
+  readStoryChar(k);
+  const t0 = Date.now();
+  whenQuiet(() => {
+    if (!alive()) return;
+    setTimeout(() => {
+      if (!alive()) return;
+      story.saying = false;
+      markStoryNext();
+      pumpStoryVoice();
+    }, Math.max(0, SAY_MIN_MS - (Date.now() - t0)));
+  });
+}
+const storyBusy = () => story && (story.saying || story.sayQ.length > 0);
+
 function helpRead(i) {
+  if (storyBusy()) return;   // じゅんばん に よんで いる あいだ は ことば を よまない（声 が きれる ので）
   const c = story.chars[i];
   if (!c || !c.word) return;
   speak(c.word, true);
@@ -2458,7 +2503,7 @@ function storyPointer(e, type) {
       if (i > 0 && SMALL_KANA.test(story.chars[i].ch)) i -= 1;   // ゃ など は まえ の 字 と いっしょ に
       // 2026-12-10 代表：しょべるん・きゃろ・ちょうちょ の「ょ」「ゃ」を おすと「しょ」が 2かい よまれた
       //   → まえ の 字 で なく、おした 小さい 字 が もう せん を ひいて あった とき だけ もういちど よむ
-      if (i >= 0 && hit <= d.progress) readStoryChar(i);
+      if (i >= 0 && hit <= d.progress && !storyBusy()) readStoryChar(i);   // じゅんばん に よんで いる あいだ は まつ
     }
     return;
   }
@@ -2470,17 +2515,16 @@ function storyPointer(e, type) {
     clearTimeout(story.helpTimer);
     story.helpTimer = setTimeout(() => helpRead(i), HELP_WAIT);
   }
-  // じゅんばん どおり（つぎ の もじ から 2もじ さき まで）なら すすむ
-  if (i > story.progress && i <= nextReadable() + 2) {
-    for (let k = story.progress + 1; k <= i; k++) story.chars[k].el.classList.add("read");
+  // じゅんばん どおり（つぎ の もじ から 3もじ さき まで）なら すすむ
+  // 2026-12-10 代表：はやく なぞると 字 を とばして いた → 色 と 声 は pumpStoryVoice が 1もじ ずつ（とばした 字 も よむ）
+  //   ゆび が 声 より SAY_AHEAD もじ さき に いって いたら、声 が おいつく まで すすまない
+  const ahead = story.sayQ.length + (story.saying ? 1 : 0);
+  if (i > story.progress && i <= nextReadable() + 3 && ahead < SAY_AHEAD) {
     const before = story.progress;
     story.progress = i;
-    // 小さい 字（ょ など）に いきなり ゆび が きた とき は、まえ の 字 と いっしょ に「しょ」と よむ（だまらない ように）
-    //   まえ の 字 を もう よんで いた とき は よまない（2かい に ならない ように）
-    if (i > 0 && SMALL_KANA.test(story.chars[i].ch)) { if (i - 1 > before) readStoryChar(i - 1); }
-    else readStoryChar(i);
+    queueStoryVoice(before + 1, i);
     markStoryNext();
-    if (nextReadable() >= story.chars.length) pageDone();
+    if (nextReadable() >= story.chars.length) { story.fingerDone = true; pumpStoryVoice(); }
   }
 }
 const stx = () => $("story-text");
