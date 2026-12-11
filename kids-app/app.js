@@ -773,6 +773,7 @@ function renderSelect() {
         : same || returning ? `${who ? who + "、" : ""}おかえり！ ${t.name} だよ`
         : `${who ? who + "、" : ""}よろしくね！ ぼく ${t.name}`;   // 2026-11-26：なまえ を さき に（録音 の 部品 で つながる）
       setTimeout(() => { sayPet($("bubble"), hello, true); petMotion("jump"); }, 300);   // あえて うれしい → ジャンプ
+      inviteCourse();   // 2026-12-11：あいさつ の あと「きょうの おけいこ いこう！」
     };
     list.appendChild(btn);
   });
@@ -853,10 +854,51 @@ function renderHome() {
   $("gauge-fill").parentElement.classList.toggle("full-today", fullToday());
 
   renderSoundBtns();
+  // よみこみ の とちゅう（STUDY が まだ ない）なら すこし あと で かく
+  try { renderCourseDoor(); } catch (e) { setTimeout(renderCourseDoor, 0); }
 
   // まだえさをあげたことがなく、手持ちがあればヒントを出す
   const hasItem = state.water > 0 || state.food > 0;
   $("drag-hint").classList.toggle("hidden", state.learnedDrag || !hasItem);
+}
+
+/* ---------------------------------------------------------
+   おけいこ の とびら（2026-12-11 代表：おけいこ を 先 に やりたく なる ように）
+   ・きょう の あそび を アイコン の マス で ならべ、いま の マス に あいぼう が 立つ。さいご に たからばこ
+   ・おわった マス に はなまる。ぜんぶ おわったら たからばこ が あいて「また あした」
+   ・字 が よめなくても「あと いくつ」が わかる ように、字 は 小さい 見出し だけ
+   --------------------------------------------------------- */
+const CHEST_SVG = (open) => `<svg class="door-chest${open ? " open" : ""}" viewBox="0 0 64 56" aria-hidden="true">
+  ${open ? `<path d="M10 22 L54 22 L50 4 Q32 -2 14 4z" fill="#E09A45"/><circle cx="32" cy="22" r="9" fill="#FFE066" opacity=".9"/>`
+         : `<path d="M6 26q0-20 26-20t26 20z" fill="#E09A45"/>`}
+  <rect x="6" y="24" width="52" height="28" rx="4" fill="#C9792E"/><rect x="6" y="22" width="52" height="6" fill="#8A4E1C"/>
+  <rect x="27" y="20" width="10" height="14" rx="2" fill="#FFD84D"/><circle cx="32" cy="27" r="2" fill="#8A4E1C"/></svg>`;
+function renderCourseDoor() {
+  const road = $("door-road");
+  if (!road || !state.petType) return;
+  const c = ensureCourse();
+  const now = c.steps.find((x) => x.done < x.count);
+  const allDone = !now;
+  road.innerHTML = c.steps.map((x) => {
+    const done = x.done >= x.count;
+    const cur = x === now;
+    return `<span class="door-stone${done ? " done" : ""}${cur ? " now" : ""}" title="${STUDY[x.type].name}">
+      ${cur ? `<span class="door-me">${makePetSVG(state.petType, state.stage, true)}</span>` : ""}
+      ${studyIconHTML(x.type, "door-icon")}</span>`;
+  }).join("") + CHEST_SVG(allDone);
+  $("btn-course").classList.toggle("done", allDone);
+  $("door-title-text").textContent = allDone ? "ぜんぶ できた！" : "きょうの おけいこ";
+  $("door-go-text").textContent = allDone ? "また あした" : c.steps.some((x) => x.done > 0) ? "つづき" : "はじめる";
+}
+// ホーム に きた とき、おけいこ が のこって いれば あいぼう が さそう ＋ とびら が ぷるん（声 は 録音 が ある とき だけ）
+function inviteCourse(delay = 2600) {
+  if (!courseStep()) return;
+  setTimeout(() => {
+    if (!$("screen-home").classList.contains("active")) return;
+    sayPet($("bubble"), "きょうの おけいこ いこう！", true);
+    const d = $("btn-course");
+    d.classList.remove("wiggle"); void d.offsetWidth; d.classList.add("wiggle");
+  }, delay);
 }
 
 function goHome() {
@@ -2856,6 +2898,7 @@ function renderStudyMenu() {
   showScreen("study");
 }
 $("btn-study").onclick = () => renderStudyMenu();
+$("btn-course").onclick = () => startCourse();   // 2026-12-11：ホーム から 1タップ で おけいこ
 $("btn-study-back").onclick = () => goHome();
 $("study-course").onclick = () => startCourse();
 

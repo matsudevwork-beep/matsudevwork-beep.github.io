@@ -90,16 +90,28 @@
         <button class="play-btn" data-play="talk"><span class="play-icon" data-icon="talk"></span>おはなし</button>
       </div>
 
+      <!-- 2026-12-11 代表：おけいこ を 先 に えらびたく なる ように。「べんきょう」を
+           大きい おけいこ の とびら（すごろく の みち）と 小さい「すきな あそび」に わけた -->
       <div class="tray">
-        <div class="tray-item" data-item="water">
-          <div class="tray-icon" id="icon-water"></div>
-          <span class="tray-count" id="count-water">0</span>
+        <div class="tray-snacks">
+          <div class="tray-item" data-item="water">
+            <div class="tray-icon" id="icon-water"></div>
+            <span class="tray-count" id="count-water">0</span>
+          </div>
+          <div class="tray-item" data-item="food">
+            <div class="tray-icon" id="icon-food"></div>
+            <span class="tray-count" id="count-food">0</span>
+          </div>
         </div>
-        <div class="tray-item" data-item="food">
-          <div class="tray-icon" id="icon-food"></div>
-          <span class="tray-count" id="count-food">0</span>
-        </div>
-        <button id="btn-study" class="big-btn">べんきょう</button>
+        <button id="btn-course" class="course-door" aria-label="きょうの おけいこ">
+          <span class="door-title"><svg class="door-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.7 7.2 7.8.4-6.1 4.9 2.1 7.5L12 17.3l-6.5 4.2 2.1-7.5L1.5 9.1l7.8-.4z"/></svg><span id="door-title-text">きょうの おけいこ</span></span>
+          <span id="door-road" class="door-road"></span>
+          <span class="door-go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg><span id="door-go-text">はじめる</span></span>
+        </button>
+        <button id="btn-study" class="free-btn" aria-label="すきな あそび">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="12" width="9" height="9" rx="2" fill="#7CC47F"/><rect x="13" y="12" width="9" height="9" rx="2" fill="#6FB1E8"/><rect x="7.5" y="2" width="9" height="9" rx="2" fill="#FFB547"/></svg>
+          <span>すきな あそび</span>
+        </button>
       </div>
       <div id="drag-hint" class="drag-hint hidden">👆 ひっぱって あげてね</div>
 

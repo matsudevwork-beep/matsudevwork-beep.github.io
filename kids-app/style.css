@@ -917,7 +917,7 @@ button:has(.btn-note) { line-height: 1.2; padding-top: 8px; padding-bottom: 8px;
 .side-layout > .game-area { margin-top: 0; flex-direction: row; flex-wrap: wrap; align-content: center; gap: 14px; }
 
 /* ---- ホーム：ひだり に あそぶ ボタン、まんなか に あいぼう、みぎ に みず・ごはん・べんきょう ---- */
-#screen-home.active { display: grid; grid-template-columns: 110px minmax(0, 1fr) 150px; grid-template-rows: auto minmax(0, 1fr);
+#screen-home.active { display: grid; grid-template-columns: 110px minmax(0, 1fr) 196px; grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas: "top top top" "play pet tray"; column-gap: 12px; }
 #screen-home > .topbar { grid-area: top; min-height: 0; }
 #screen-home > .pet-area { grid-area: pet; padding-bottom: 8px; }
@@ -927,7 +927,55 @@ button:has(.btn-note) { line-height: 1.2; padding-top: 8px; padding-bottom: 8px;
 #screen-home .play-btn { flex: none; }
 #screen-home > .tray { grid-area: tray; flex-direction: column; align-items: stretch; justify-content: center; }
 #screen-home .tray-item { align-self: center; }
-#screen-home .tray .big-btn { flex: none; font-size: 20px; padding: 12px 8px; }
+#screen-home .tray { gap: 10px; }
+
+/* ---- おけいこ の とびら（2026-12-11 代表：先 に やりたく なる ボタン）----
+   ・ホーム で うごく・光る のは この ボタン だけ（すきな あそび は 白くて しずか）
+   ・マス ＝ あそび の アイコン、いま の マス に あいぼう、さいご に たからばこ */
+.tray-snacks { display: flex; justify-content: center; gap: 12px; }
+#screen-home .tray-snacks .tray-item { width: 66px; height: 66px; border-radius: 20px; }
+#screen-home .tray-snacks .tray-icon { width: 42px; height: 42px; }
+.course-door { position: relative; font: inherit; color: #fff; border: none; cursor: pointer; text-align: left;
+  border-radius: 24px; padding: 10px 10px 9px; display: flex; flex-direction: column; gap: 6px;
+  background: linear-gradient(160deg, #FFB27F, #FF8A55); box-shadow: 0 5px 0 var(--accent-dark), inset 0 0 0 3px rgba(255,255,255,.75);
+  animation: doorBob 2s ease-in-out infinite; touch-action: manipulation; }
+.course-door:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--accent-dark), inset 0 0 0 3px rgba(255,255,255,.75); animation: none; }
+.course-door.wiggle { animation: doorWiggle .9s ease-in-out 2, doorBob 2s ease-in-out 1.8s infinite; }
+.course-door::after { content: ""; position: absolute; right: 8px; top: -7px; width: 16px; height: 16px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5l2.7 7.2 7.8.4-6.1 4.9 2.1 7.5L12 17.3l-6.5 4.2 2.1-7.5L1.5 9.1l7.8-.4z' fill='%23FFE066' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E") center/contain no-repeat;
+  animation: doorTwinkle 1.4s ease-in-out infinite; }
+.door-title { display: flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 800; white-space: nowrap; line-height: 1.1; }
+.door-star { width: 18px; height: 18px; flex: none; fill: #FFE066; }
+.door-road { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 2px; margin-top: 26px; }
+.door-road::before { content: ""; position: absolute; left: 8px; right: 8px; top: 50%; height: 5px; margin-top: -2.5px; border-radius: 3px;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.9) 0 7px, transparent 7px 11px); }
+.door-stone { position: relative; z-index: 1; flex: 0 1 34px; aspect-ratio: 1; border-radius: 50%; background: #fff;
+  display: grid; place-items: center; box-shadow: 0 3px 0 rgba(150, 60, 20, .25); }
+.door-stone .door-icon { width: 64%; height: 64%; display: block; font-size: 15px; font-weight: 800; line-height: 1; text-align: center; color: #E9824C; }
+.door-stone.now { flex-basis: 42px; box-shadow: 0 0 0 3px #FFF3B0, 0 3px 0 rgba(150, 60, 20, .25); }
+.door-stone.done { background: #FFE7A6; }
+.door-stone.done::after { content: ""; position: absolute; right: -4px; top: -4px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff;
+  background: #ff6f8f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10l3.5 3.5L15 7' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/80% no-repeat; }
+.door-me { position: absolute; left: 50%; bottom: 80%; width: 40px; height: 34px; margin-left: -20px; animation: doorHop 1s ease-in-out infinite; pointer-events: none; }
+.door-me .pet-art { width: 100%; height: 100%; }
+.door-chest { position: relative; z-index: 1; flex: 0 0 32px; width: 32px; height: 28px; }
+.door-chest.open { filter: drop-shadow(0 0 6px #FFE066); }
+.door-go { display: flex; align-items: center; justify-content: center; gap: 4px; background: #fff; color: var(--accent-dark);
+  border-radius: 999px; padding: 7px 0; font-size: 17px; font-weight: 800; }
+.door-go svg { width: 14px; height: 14px; fill: var(--accent-dark); }
+.course-door.done { background: linear-gradient(160deg, #A9D98B, #7CC47F); box-shadow: 0 5px 0 #5E9E61, inset 0 0 0 3px rgba(255,255,255,.75); animation: none; }
+.course-door.done::after { display: none; }
+.course-door.done .door-go { color: #5E9E61; }
+.course-door.done .door-go svg { display: none; }
+.free-btn { font: inherit; display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 48px; border: none; border-radius: 18px;
+  background: var(--card); color: var(--ink); font-size: 15px; font-weight: 800; box-shadow: 0 3px 0 rgba(90, 70, 54, .14); touch-action: manipulation; }
+.free-btn svg { width: 26px; height: 26px; flex: none; }
+.free-btn:active { transform: translateY(3px); box-shadow: 0 0 0 rgba(90, 70, 54, .14); }
+@keyframes doorBob { 50% { transform: translateY(-3px) scale(1.015); } }
+@keyframes doorWiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-3deg) scale(1.04); } 40% { transform: rotate(3deg) scale(1.04); } 60% { transform: rotate(-2deg); } 80% { transform: rotate(2deg); } }
+@keyframes doorHop { 50% { transform: translateY(-4px); } }
+@keyframes doorTwinkle { 50% { opacity: .3; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .course-door, .course-door::after, .door-me { animation: none !important; } }
 /* 2026-11-12 代表：じめん が ボタン に かぶる → じめん は まんなか の ばしょ だけ、ボタン は いつも うえ に */
 #screen-home .ground { left: 0; right: 0; z-index: 0; }
 #screen-home .pet, #screen-home .bubble { z-index: 1; }
@@ -961,7 +1009,7 @@ button:has(.btn-note) { line-height: 1.2; padding-top: 8px; padding-bottom: 8px;
 .modal-card { max-height: calc(100% - 12px); overflow-y: auto; }
 #screen-home .play-btn { min-height: 54px; padding: 4px 0 6px; }
 #screen-home .play-row { gap: 6px; }
-#screen-home .drag-hint { left: auto; right: max(176px, calc(env(safe-area-inset-right) + 162px)); bottom: auto; top: 120px; }
+#screen-home .drag-hint { left: auto; right: max(222px, calc(env(safe-area-inset-right) + 208px)); bottom: auto; top: 96px; }   /* 2026-12-11 みぎ の 列 が ひろく なった ぶん ずらした */
 
 /* ---- よこ画面：ゲーム ごと の ちょうせい ---- */
 .side-layout .balance-svg { width: auto; height: 100%; max-height: 380px; max-width: 62%; flex: 0 1 auto; }
