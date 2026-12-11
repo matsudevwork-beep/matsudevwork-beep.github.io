@@ -5,6 +5,7 @@
 つかいかた（app フォルダ で）：
   .venv/bin/python tools/cut_line_sheet.py ../illustrations/line/line-sheet-1.png rodent,cheese,dog,bone,cat,fish
   → kids-app/img/line/<なまえ>.webp（ながい 辺 300px）。なまえ は line-icons.js の LINE_ICONS と おなじ
+  背景 の 小物：.venv/bin/python tools/cut_line_sheet.py ../illustrations/bg/bg-animal-props.png animal-tree1,animal-tree2,animal-bush,animal-stump,animal-flower,animal-butterfly kids-app/img/bg
 
 しくみ：
   1. シート を 3×2 の マス に わける
@@ -17,7 +18,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 src, names = sys.argv[1], sys.argv[2].split(",")
-OUT = os.path.join(os.path.dirname(__file__), "..", "kids-app", "img", "line")
+# 3つめ（なくて よい）：しまう フォルダ（2026-12-11 背景 の 小物 は kids-app/img/bg）
+OUT = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(__file__), "..", "kids-app", "img", "line")
 SIZE = 300
 im = Image.open(src).convert("RGB")
 W, H = im.size

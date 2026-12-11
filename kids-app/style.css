@@ -1649,3 +1649,30 @@ html.tall #screen-calendar .cal-day { font-size: calc(14px * var(--tall)); }
 .parent-gate.has-notice:not(.has-reply)::before { content: "📢 お知らせ"; position: absolute; z-index: 3; top: calc(100% - 6px); left: 50%; transform: translateX(-50%);
   white-space: nowrap; font-size: 11px; font-weight: 800; line-height: 1; color: #fff; background: #E5534B; border: 2px solid #fff;
   border-radius: 99px; padding: 3px 7px; box-shadow: 0 2px 4px #0003; pointer-events: none; animation: replyPulse 1.6s ease-in-out infinite; }
+
+/* ---- ホーム の 景色（2026-12-11 代表 #74：あいぼう ごと の せかい。まず こぐまん の 森 の ひろば）----
+   ・絵：img/bg/animal-scene.webp（ChatGPT 開発用 → 代表。もと は ../illustrations/bg/）。地面 は 下 から 約3わり
+   ・朝 昼 夜 は .sky の 色 を うえ に かさねる（絵 は 1まい）。地面 の だ円 は かげ だけ に
+   ・ちょうちょ が ゆっくり とぶ・手前 に 花。うごき を へらす 設定 の とき は とまる
+   ・しょべるん・キャロ は 絵 が できたら おなじ 形 で 足す */
+#app.theme-animal:has(#screen-home.active) {
+  background: #CDEBFB url("img/bg/animal-scene.webp") 50% 82% / cover no-repeat;
+}
+#app.theme-animal #screen-home .ground { left: 18%; right: 18%; height: 34px; bottom: 6px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(80, 110, 40, .22), transparent); filter: none; }
+.bg-props { display: none; }
+#app.theme-animal #screen-home .bg-props { display: block; position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.bg-fly { position: absolute; left: 8%; top: 22%; width: 30px; height: 26px;
+  background: url("img/bg/animal-butterfly.webp") center / contain no-repeat; animation: bgFly 16s ease-in-out infinite; }
+.bg-flower { position: absolute; left: -6px; bottom: 2px; width: 46px; height: 54px;
+  background: url("img/bg/animal-flower.webp") center bottom / contain no-repeat; }
+@keyframes bgFly {
+  0%   { transform: translate(0, 0) scaleX(1); }
+  20%  { transform: translate(90px, -26px) scaleX(1) rotate(6deg); }
+  40%  { transform: translate(190px, 10px) scaleX(1) rotate(-4deg); }
+  50%  { transform: translate(210px, -8px) scaleX(-1); }
+  70%  { transform: translate(120px, -34px) scaleX(-1) rotate(-6deg); }
+  90%  { transform: translate(20px, 6px) scaleX(-1) rotate(4deg); }
+  100% { transform: translate(0, 0) scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) { .bg-fly { animation: none; } }
