@@ -1,6 +1,6 @@
 /* ネット なし でも つかう ため に とっておく ファイル（じどう で つくる ファイル。手 で なおさない）
    つくりなおし：node tools/build_offline_list.js */
-self.OFFLINE_VERSION = "39201d70dd";
+self.OFFLINE_VERSION = "03c15d70f8";
 self.OFFLINE_FILES = [
   "./",
   "ai/hira-model.js",
@@ -1430,6 +1430,20 @@ self.OFFLINE_FILES = [
   "img/bg/animal-stump.webp",
   "img/bg/animal-tree1.webp",
   "img/bg/animal-tree2.webp",
+  "img/bg/car-bird.webp",
+  "img/bg/car-blocks.webp",
+  "img/bg/car-cone.webp",
+  "img/bg/car-fence.webp",
+  "img/bg/car-sand.webp",
+  "img/bg/car-scene.webp",
+  "img/bg/car-sign.webp",
+  "img/bg/veggie-can.webp",
+  "img/bg/veggie-fence.webp",
+  "img/bg/veggie-ladybug.webp",
+  "img/bg/veggie-scarecrow.webp",
+  "img/bg/veggie-scene.webp",
+  "img/bg/veggie-sunflower.webp",
+  "img/bg/veggie-turnip.webp",
   "img/car-01.webp",
   "img/car-02.webp",
   "img/car-03.webp",
