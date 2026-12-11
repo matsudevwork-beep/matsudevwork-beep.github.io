@@ -97,3 +97,31 @@ test("無料プランを始めるまでは 無料β（ぜんぶ 使える）。�
   assert.strictEqual(P0.canUse("beta", "review"), true);
   assert.strictEqual(P0.planOf({}, NOW, { dev: true }), "free");
 });
+
+// 2026-12-11 代表（Muse の 依頼 3・案A）：毎月 の 新作 も 無料 は「最初 の ステージ だけ」。
+// app.js の STUDY（あそび の 一覧）に 足した のに FREE_STAGE に 入れ忘れる と、
+// inFreeStage が「ぜんぶ 無料」と みなして しまう → ここ で 止める
+test("あそび の 一覧（STUDY）の すべて に 無料 の ステージ1（FREE_STAGE）が ある", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const src = fs.readFileSync(path.join(__dirname, "../kids-app/app.js"), "utf8");
+  const start = src.indexOf("const STUDY = {");
+  assert.ok(start >= 0, "app.js に const STUDY = { が 見つからない（名前 が かわった？ この テスト も 直す）");
+  const end = src.indexOf("\n};", start);
+  const block = src.slice(start, end);
+  const keys = [...block.matchAll(/^ {2}([a-zA-Z0-9_]+)\s*:\s*\{/gm)].map((m) => m[1]);
+  assert.ok(keys.length >= 19, `STUDY の あそび が ${keys.length}こ しか よめない（よみかた が ずれた？）`);
+  // 有料 だけ の 機能（にがて れんしゅう）は ステージ1 が なくて よい
+  const genres = keys.filter((k) => !P0.PAID_FEATURES.has(k));
+  const missing = genres.filter((k) => !P0.FREE_STAGE[k]);
+  assert.deepStrictEqual(missing, [], `FREE_STAGE に 入れ忘れ：${missing.join("・")}（plan.js に ステージ1 を 足して ください）`);
+  // ぎゃく：FREE_STAGE に あって STUDY に ない（名前 の まちがい）
+  const extra = Object.keys(P0.FREE_STAGE).filter((k) => !genres.includes(k));
+  assert.deepStrictEqual(extra, [], `FREE_STAGE に あるのに あそび の 一覧 に ない：${extra.join("・")}`);
+  // count か chars の どちらか と、label 2つ
+  for (const k of genres) {
+    const s = P0.FREE_STAGE[k];
+    assert.ok((Number.isInteger(s.count) && s.count > 0) || (typeof s.chars === "string" && s.chars.length > 0), `${k}：count か chars が ない`);
+    assert.ok(Array.isArray(s.label) && s.label.length === 2, `${k}：label が [ステージ1, ステージ2〜] に なって いない`);
+  }
+});
