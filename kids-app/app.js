@@ -700,8 +700,112 @@ function showScreen(name) {
   applyTheme();
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   $(`screen-${name}`).classList.add("active");
+  document.body.dataset.screen = name;   // ホーム の 景色 は これ で きりかえる（:has を つかわない＝ふるい Android でも 出る）
   screenBgm(name);
+  if (name === "home") setTimeout(bgCreature, 300);
 }
+
+/* ホーム の 生きもの（2026-12-12 代表：あいぼう の うしろ に かくれて 見えない・あいぼう の うえ に のる と かわいい）
+   ・こぐまん＝ちょうちょ：ひらひら とんで、ときどき あいぼう の あたま に とまる
+   ・しょべるん＝ことり：地面 で ちょんちょん → とんで あたま に のる → また 地面 へ
+   ・キャロ＝てんとうむし：地面 を あるく → ぶーん と とんで あたま に のる → あたま の うえ を すこし あるく
+   ・あいぼう を さわると あたま から にげる。夜 は 出さない（style.css）。うごき を へらす 設定 では 地面 で じっと */
+let bgRun = 0, bgPerched = false;
+function bgCreature() {
+  const el = document.querySelector("#screen-home .bg-fly");
+  const area = $("pet-area");
+  if (!el || !area || !state.petType) return;
+  const run = ++bgRun;
+  el.getAnimations().forEach((a) => a.cancel());
+  el.classList.remove("on", "rest", "flying");
+  bgPerched = false;
+  const kind = state.petType;
+  const alive = () => run === bgRun && $("screen-home").classList.contains("active") && state.petType === kind;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const W = area.offsetWidth, H = area.offsetHeight, w = el.offsetWidth, h = el.offsetHeight;
+  if (!W || !H) return;
+  const groundY = H - h - 10;
+  // あいぼう の あたま（拡大 を もどして pet-area の 中 の いち に する）
+  const head = () => {
+    const pic = petEl.querySelector(".pet-base") || petEl.firstElementChild || petEl;   // 絵 そのもの（まわり の とうめい な わく では なく）
+    const r = pic.getBoundingClientRect(), ar = area.getBoundingClientRect(), k = uiScale() || 1;
+    const x = (r.left - ar.left) / k, y = (r.top - ar.top) / k, pw = r.width / k, ph = r.height / k;
+    return { x: x + pw / 2 - w / 2 + rnd(-pw * .12, pw * .12), y: y + ph * .05 - h + 6, left: x, right: x + pw };
+  };
+  const T = (x, y, f = 1, r = 0) => `translate(${x}px, ${y}px) scaleX(${f}) rotate(${r}deg)`;
+  let X = 0, Y = groundY, F = 1;   // F：1＝左むき の 絵 の まま、-1＝右むき（ちょうちょ は どちら でも）
+  const go = (frames, ms, easing = "ease-in-out") =>
+    el.animate(frames, { duration: ms, easing, fill: "forwards" }).finished.catch(() => {});
+  const face = (nx) => { if (Math.abs(nx - X) > 2) F = nx > X ? -1 : 1; };
+  // ふわっと とぶ（ちょうちょ は ゆらゆら、ほか は 弧 を えがく）
+  const fly = async (nx, ny, ms) => {
+    face(nx); el.classList.add("flying"); el.classList.remove("rest");
+    const midY = Math.min(Y, ny) - rnd(30, 60);
+    if (kind === "animal") {
+      const steps = 4, fr = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps, x = X + (nx - X) * t, y = Y + (ny - Y) * t + (i && i < steps ? rnd(-18, 18) : 0);
+        fr.push({ transform: T(x, y, F, i % 2 ? 8 : -6) });
+      }
+      await go(fr, ms, "ease-in-out");
+    } else {
+      await go([{ transform: T(X, Y, F) }, { transform: T((X + nx) / 2, midY, F, -10), offset: .5 }, { transform: T(nx, ny, F) }], ms, "ease-in-out");
+    }
+    X = nx; Y = ny; el.classList.remove("flying");
+  };
+  const hop = async (nx) => { face(nx); await go([{ transform: T(X, Y, F) }, { transform: T((X + nx) / 2, Y - 12, F), offset: .5 }, { transform: T(nx, Y, F) }], 260, "ease-out"); X = nx; };
+  const walk = async (nx) => { face(nx); const d = Math.abs(nx - X); await go([{ transform: T(X, Y, F, -3) }, { transform: T((X + nx) / 2, Y, F, 3) }, { transform: T(nx, Y, F, 0) }], Math.max(600, d * 30), "linear"); X = nx; };
+  const peck = async () => { await go([{ transform: T(X, Y, F) }, { transform: T(X, Y + 3, F, F * -28) }, { transform: T(X, Y, F) }], 320); };
+  const look = async () => { F = -F; await go([{ transform: T(X, Y, F) }], 1, "linear"); await wait(rnd(500, 1100)); };
+  const groundX = () => { const hd = head(); return Math.random() < .5 ? rnd(8, Math.max(10, hd.left - w - 6)) : rnd(Math.min(W - w - 10, hd.right + 6), W - w - 8); };
+
+  (async () => {
+    // さいしょ の いち
+    if (kind === "animal") { X = rnd(10, W * .25); Y = rnd(20, H * .35); } else { X = groundX(); Y = groundY; }
+    await go([{ transform: T(X, Y, F) }], 1, "linear");
+    el.classList.add("on");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let n = 0;
+    while (alive()) {
+      if (document.body.dataset.sky === "night") { await wait(5000); continue; }
+      n++;
+      const perch = n % 2 === 1;   // 2かい に 1かい あたま に のる（さいしょ の 1かいめ から）
+      if (kind === "animal") {
+        for (let i = 0; i < 3 && alive(); i++) { await fly(rnd(8, W - w - 8), rnd(10, H * .45), rnd(1800, 2600)); if (Math.random() < .4) { el.classList.add("rest"); await wait(rnd(800, 1600)); } }
+      } else if (kind === "car") {
+        for (let i = 0; i < 3 && alive(); i++) {
+          const to = groundX(), dir = Math.sign(to - X) || 1;
+          for (let j = 0; j < 4 && Math.abs(to - X) > 10 && alive(); j++) await hop(X + dir * Math.min(16, Math.abs(to - X)));
+          await peck(); await wait(rnd(200, 500)); await peck(); await wait(rnd(500, 1200));
+          if (Math.random() < .5) await look();
+        }
+      } else {
+        for (let i = 0; i < 2 && alive(); i++) { await walk(groundX()); await wait(rnd(400, 900)); await look(); if (perch) break; await look(); }
+      }
+      if (!alive()) break;
+      if (perch) {
+        let hd = head();
+        await fly(hd.x, hd.y, kind === "animal" ? 2200 : 1300);
+        bgPerched = true; el.classList.add("rest");
+        const until = Date.now() + rnd(5000, 8000);
+        while (alive() && bgPerched && Date.now() < until) {
+          await wait(rnd(900, 1600));
+          if (!alive() || !bgPerched) break;
+          hd = head();
+          if (kind === "car") { if (Math.random() < .5) await look(); else await peck(); }
+          else if (kind === "veggie") { const nx = Math.max(hd.left + 10, Math.min(hd.right - w - 10, X + rnd(-14, 14))); await walk(nx); }
+          if (Math.abs(hd.y - Y) > 3) { await go([{ transform: T(X, Y, F) }, { transform: T(X, hd.y, F) }], 200); Y = hd.y; }   // あいぼう が うごいたら ついて いく
+        }
+        bgPerched = false;
+        if (!alive()) break;
+        await fly(kind === "animal" ? rnd(8, W - w - 8) : groundX(), kind === "animal" ? rnd(10, H * .4) : groundY, kind === "animal" ? 2200 : 1300);
+      }
+    }
+  })();
+}
+// あいぼう を さわったら、あたま に いる 生きもの は とんで にげる
+document.addEventListener("pointerdown", (e) => { if (bgPerched && e.target.closest && e.target.closest("#pet")) bgPerched = false; }, true);   // あたま から とんで にげる
 // 画面 ごと の おんがく（2026-11-29 代表：あいぼう を えらぶ・ホーム・なにを する？ → ぜんぶ の 画面 で）。
 // ふだん は オルゴール（home）。めいろ・みちつなぎ だけ「walk」。おなじ おんがく の 画面 どうし で うごく とき は とぎれず に つづく
 function screenBgm(name) {
