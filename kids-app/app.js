@@ -703,6 +703,7 @@ function showScreen(name) {
   document.body.dataset.screen = name;   // ホーム の 景色 は これ で きりかえる（:has を つかわない＝ふるい Android でも 出る）
   screenBgm(name);
   if (name === "home") setTimeout(bgCreature, 300);
+  if (name === "select" && window.swReloadOnSelect) window.swReloadOnSelect();   // 新しい 版 が とどいて いたら ここ で よみなおす
 }
 
 /* ホーム の 生きもの（2026-12-12 代表：あいぼう の うしろ に かくれて 見えない・あいぼう の うえ に のる と かわいい）
@@ -3860,8 +3861,24 @@ startOpen();
 // オフラインでも動くようにする（サービスワーカー）
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.register("sw.js").then((reg) => {
+      // アプリ に もどって きた とき も 新しい 版 が ないか 見る（2026-12-12 代表：Android で 新しい 版 が 出なかった。
+      // ホーム画面 の アプリ は とじた つもり でも うしろ で ひらいた まま の ことが あり、よみなおさない）
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+    }).catch(() => {});
   });
+  // 新しい 版 に かわったら 1かい だけ よみなおす。あそんで いる とちゅう は きらない よう に、
+  // あいぼう を えらぶ 画面 に いる とき か、つぎ に その 画面 に もどった とき・アプリ に もどって きた とき
+  const hadSw = !!navigator.serviceWorker.controller;
+  let swNew = false, swReloaded = false;
+  const swReload = () => { if (swNew && !swReloaded) { swReloaded = true; location.reload(); } };
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadSw) return;   // はじめて ひらいた とき は よみなおさない
+    swNew = true;
+    if ($("screen-select").classList.contains("active")) swReload();
+  });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") swReload(); });
+  window.swReloadOnSelect = swReload;
 }
 
 // 保護者 画面 の うごかない 文 も、ことば の きれめ で 改行（jpBreaks）
