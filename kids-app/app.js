@@ -1131,14 +1131,9 @@ function openCourse(opt = {}) {
   const petEl2 = document.querySelector(".cs-pet");
   const later = (ms, f) => setTimeout(() => run === courseAnim && f(), reduce ? Math.min(ms, 300) : ms);
   later(350, () => { stoneEl.classList.remove("later"); stoneEl.classList.add("done", "pop"); if (typeof Sfx !== "undefined") Sfx.decide(); });
+  // おやつ は ふきだし の 中 に 大きく（2026-12-12 代表：マス の うえ に 出す と うえ の ふきだし と かさなって 見えなかった）
   if (opt.snack) later(700, () => {
-    const s = document.createElement("div");
-    s.className = "cs-snack";
-    s.innerHTML = snackArt(opt.snack);
-    s.style.left = stoneEl.style.left; s.style.top = `calc(${stoneEl.style.top} - var(--s) * 1.7)`;
-    s.style.setProperty("--s", stoneEl.style.getPropertyValue("--s"));
-    $("course-map").appendChild(s);
-    courseSay(`${STUDY[ensureCourse().steps[opt.from].type].name} おわり！<br>おやつ（${snackName(opt.snack)}）を もらったよ`);
+    courseSay(`<span class="say-snack">${snackArt(opt.snack)}</span><span>${STUDY[ensureCourse().steps[opt.from].type].name} おわり！<br>おやつ（${snackName(opt.snack)}）を もらったよ</span>`, 3200);
   });
   const toIdx = opt.finish ? pts.length - 1 : opt.from + 1;
   later(opt.snack ? 2300 : 1100, () => {
@@ -2419,7 +2414,9 @@ function grantReward() {
   return kind;
 }
 const snackArt = (kind) => (kind === "water" ? makeWaterSVG() : makeFoodSVG());
-const snackName = (kind) => (kind === "water" ? "みず" : "ごはん");
+// ごはん の なまえ は あいぼう ごと の 絵 に あわせる（2026-12-12：ガソリン の 絵 なのに「ごはん」と 出て いた）
+const FOOD_NAMES = { animal: "おにぎり", car: "ガソリン", veggie: "おひさま" };
+const snackName = (kind) => (kind === "water" ? "みず" : FOOD_NAMES[state.petType] || "ごはん");
 
 // ごほうびの お知らせ
 function showRewardModal(canReward, title = "", again) {

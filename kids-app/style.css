@@ -1763,6 +1763,11 @@ body[data-screen="course"] #app.theme-veggie { background: #CDEBFB url("img/bg/v
 @keyframes csFadeIn { from { opacity: 0; } }
 @keyframes csRise { 0% { transform: translateY(40%) scale(.2); opacity: 0; } 60% { opacity: 1; } 100% { transform: translateY(-95%) scale(1.25); opacity: 1; } }
 @keyframes csTwinkle { 0% { transform: translate(0, 0) scale(.2); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) scale(1); opacity: 0; } }
+.course-say:has(.say-snack) { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.course-say .say-snack { flex: none; display: block; width: 48px; height: 48px; animation: csSayPop .6s cubic-bezier(.3,1.6,.5,1) both; }
+.course-say .say-snack svg, .course-say .say-snack .snack-img { width: 100%; height: 100%; }
+.course-say .say-snack + span { text-align: left; }
+@keyframes csSayPop { 0% { transform: scale(.2) rotate(-20deg); } 100% { transform: scale(1) rotate(0); } }
 @keyframes csSnack { 0% { transform: translateY(20px) scale(.2); opacity: 0; } 25% { transform: translateY(-6px) scale(1.25); opacity: 1; } 75% { transform: translateY(-12px) scale(1); opacity: 1; } 100% { transform: translateY(-34px) scale(.7); opacity: 0; } }
 @keyframes csWobble { 50% { transform: rotate(-6deg) scale(1.05); } }
 @keyframes csGlow { 50% { box-shadow: 0 0 0 3px #FFE066, 0 0 14px 4px rgba(255, 224, 102, .8); } }
