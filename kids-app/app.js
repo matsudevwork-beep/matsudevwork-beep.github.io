@@ -1092,7 +1092,24 @@ function renderCourseMap(opt = {}) {
     <div class="cs-body">${makePetSVG(state.petType, state.stage, true)}</div></div>`;
   map.innerHTML = html;
   map.classList.toggle("dense", size < 55);   // マス が 小さい とき は なまえ を 出さない
+  setCourseGround(map, pts, size);
   return { pts, size };
+}
+// 2026-12-12 代表：みち が 地面 から ういて 見える → 絵 の 地平線（そら と 地面 の さかい）を いちばん うえ の みち より うえ に 合わせる
+const SCENE_HORIZON = { animal: 0.72, car: 0.635, veggie: 0.625 };   // 絵（1536×1024）の たて の どこ が 地平線 か
+function setCourseGround(map, pts, size) {
+  const app = $("app");
+  const W = app.offsetWidth, H = app.offsetHeight;
+  if (!W || !H || !pts.length) return;
+  const hz = SCENE_HORIZON[state.petType] || 0.65;
+  const top = appPos(map)[1] + Math.min(...pts.map((p) => p.y));
+  const want = Math.max(H * 0.12, top - size * 0.6);             // 地平線 を おきたい たかさ
+  const cover = Math.max(W / 1536, H / 1024);
+  const s = Math.min(cover * 3, Math.max(cover, (H - want) / (1024 * (1 - hz))));
+  const iw = 1536 * s, ih = 1024 * s;
+  const y = Math.min(0, Math.max(H - ih, want - hz * ih));
+  app.style.setProperty("--cg-size", `${iw}px ${ih}px`);
+  app.style.setProperty("--cg-pos", `${(W - iw) / 2}px ${y}px`);
 }
 function setCourseGo() {
   const c = ensureCourse();

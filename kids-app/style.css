@@ -1684,9 +1684,9 @@ body[data-sky="night"] .bg-fly { display: none; }   /* 夜 は 出さない（20
 @media (prefers-reduced-motion: reduce) { .bg-fly::before { animation: none !important; } }
 
 /* ---------- おけいこ の みち（2026-12-12 代表：あいぼう が すすむ・さいご に たからばこ） ---------- */
-body[data-screen="course"] #app.theme-animal { background: #CDEBFB url("img/bg/animal-scene.webp") 50% 82% / cover no-repeat; }
-body[data-screen="course"] #app.theme-car { background: #CDEBFB url("img/bg/car-scene.webp") 50% 82% / cover no-repeat; }
-body[data-screen="course"] #app.theme-veggie { background: #CDEBFB url("img/bg/veggie-scene.webp") 50% 82% / cover no-repeat; }
+body[data-screen="course"] #app.theme-animal { background: #CDEBFB url("img/bg/animal-scene.webp") var(--cg-pos, 50% 82%) / var(--cg-size, cover) no-repeat; }
+body[data-screen="course"] #app.theme-car { background: #CDEBFB url("img/bg/car-scene.webp") var(--cg-pos, 50% 82%) / var(--cg-size, cover) no-repeat; }
+body[data-screen="course"] #app.theme-veggie { background: #CDEBFB url("img/bg/veggie-scene.webp") var(--cg-pos, 50% 82%) / var(--cg-size, cover) no-repeat; }
 #screen-course .topbar .level-label { color: #7A5236; text-shadow: 0 0 6px #fff, 0 0 3px #fff; }
 .course-map { position: relative; flex: 1; min-height: 0; margin: 0 4px; }
 .course-road { position: absolute; left: 0; top: 0; overflow: visible; }
