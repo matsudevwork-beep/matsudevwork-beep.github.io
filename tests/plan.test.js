@@ -90,9 +90,10 @@ test("にがて れんしゅう は 無料では つかえない", () => {
   assert.strictEqual(P.canUse("free", "hira"), true);
 });
 
-test("無料プランを始めるまでは 無料β（ぜんぶ 使える）。パソコンでは 本当の 判定", () => {
-  assert.strictEqual(P0.FREE_PLAN_LIVE, false);
-  assert.strictEqual(P0.planOf({}, NOW), "beta");
+test("2026-12-12 から 有料 スタート：本番 でも 本当 の 判定。live: false なら 無料β", () => {
+  assert.strictEqual(P0.FREE_PLAN_LIVE, true);
+  assert.strictEqual(P0.planOf({}, NOW), "free");
+  assert.strictEqual(P0.planOf({}, NOW, { live: false }), "beta");
   assert.strictEqual(P0.limitsOf("beta").maxStage, 10);
   assert.strictEqual(P0.canUse("beta", "review"), true);
   assert.strictEqual(P0.planOf({}, NOW, { dev: true }), "free");
