@@ -206,6 +206,21 @@ function makeFoodSVG() {
   </svg>`;
 }
 
+// とくべつ な おやつ：きらきら ドーナツ（2026-12-12 代表：おけいこ を ぜんぶ やったら たからばこ から 出る。
+// 絵 は ChatGPT の 絵 に さしかえ 予定。いま は かんたん な 絵）
+function makeSpecialSVG() {
+  const sp = [[22, 24, -30, "#7CC4F2"], [38, 22, 20, "#FFE066"], [46, 32, -60, "#9BD77A"], [18, 36, 50, "#fff"], [28, 46, -10, "#FFE066"], [42, 46, 40, "#7CC4F2"], [32, 19, 80, "#fff"]];
+  const star = (x, y, r) => `<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}z" fill="#FFE066" stroke="#E0A93A" stroke-width="1"/>`;
+  return `
+  <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <path fill-rule="evenodd" d="M32 14a21 21 0 1 1 0 42a21 21 0 1 1 0-42zM32 28a7 7 0 1 0 0 14a7 7 0 1 0 0-14z" fill="#E7A65F" stroke="#9A5E2E" stroke-width="3"/>
+    <path fill-rule="evenodd" d="M32 17.5a17.5 17.5 0 1 1 0 35a17.5 17.5 0 1 1 0-35zM32 25.5a9.5 9.5 0 1 0 0 19a9.5 9.5 0 1 0 0-19z" fill="#FF9EC0" stroke="#D9709B" stroke-width="1.5"/>
+    ${sp.map(([x, y, a, c]) => `<rect x="${x - 3}" y="${y - 1.2}" width="6" height="2.4" rx="1.2" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`).join("")}
+    <ellipse cx="22" cy="27" rx="4" ry="2.4" fill="#fff" opacity=".6" transform="rotate(-35 22 27)"/>
+    ${star(9, 12, 6)}${star(56, 14, 4.5)}${star(55, 54, 5)}
+  </svg>`;
+}
+
 /* ---------------------------------------------------------
    ボタンや あそびの マーク（キャラの絵に あわせた やわらかい手がき風）
    ・ふちは こげ茶、中は うすい色、白い つや

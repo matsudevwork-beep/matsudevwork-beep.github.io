@@ -29,6 +29,7 @@ function defaultState() {
     points: 0,         // 今の段階でたまったポイント
     water: 1,          // 最初に1つずつプレゼント（あげ方を覚えてもらうため）
     food: 1,
+    special: 0,        // とくべつ な おやつ（おけいこ を ぜんぶ やったら たからばこ から。2026-12-12）
     level: 0,          // 次に出すせんかきの問題番号
     hiraLevel: 0,      // 次に出すひらがなの番号
     readLevel: 0,      // 次に出す「いっしょに よもう」の番号
@@ -956,6 +957,10 @@ function renderHome() {
   $("count-food").textContent = state.food;
   document.querySelector('[data-item="water"]').classList.toggle("empty", state.water <= 0 || fullToday() || snackStopToday());
   document.querySelector('[data-item="food"]').classList.toggle("empty", state.food <= 0 || fullToday() || snackStopToday());
+  const sp = document.querySelector('[data-item="special"]');
+  sp.classList.toggle("hidden", !(state.special > 0));
+  sp.classList.toggle("empty", fullToday() || snackStopToday());
+  $("count-special").textContent = state.special || 0;
   $("gauge-fill").parentElement.classList.toggle("full-today", fullToday());
 
   renderSoundBtns();
@@ -963,7 +968,7 @@ function renderHome() {
   try { renderCourseDoor(); } catch (e) { setTimeout(renderCourseDoor, 0); }
 
   // まだえさをあげたことがなく、手持ちがあればヒントを出す
-  const hasItem = state.water > 0 || state.food > 0;
+  const hasItem = state.water > 0 || state.food > 0 || state.special > 0;
   $("drag-hint").classList.toggle("hidden", state.learnedDrag || !hasItem);
 }
 
@@ -984,13 +989,19 @@ function renderCourseDoor() {
   const c = ensureCourse();
   const now = c.steps.find((x) => x.done < x.count);
   const allDone = !now;
-  road.innerHTML = c.steps.map((x) => {
+  // 2026-12-12：6こ いじょう だと マス が 小さく なりすぎる → いま の まわり の 3こ だけ 見せて、ほか は「…」
+  const n = c.steps.length, VIEW = n <= 4 ? n : 3;
+  const ci = now ? c.steps.indexOf(now) : n - 1;
+  const st = n <= VIEW ? 0 : Math.max(0, Math.min(ci - 1, n - VIEW));
+  const en = Math.min(n, st + VIEW);
+  const more = '<span class="door-more" aria-hidden="true"><i></i><i></i><i></i></span>';
+  road.innerHTML = (st > 0 ? more : "") + c.steps.slice(st, en).map((x) => {
     const done = x.done >= x.count;
     const cur = x === now;
     return `<span class="door-stone${done ? " done" : ""}${cur ? " now" : ""}" title="${STUDY[x.type].name}">
       ${cur ? `<span class="door-me">${makePetSVG(state.petType, state.stage, true)}</span>` : ""}
       ${studyIconHTML(x.type, "door-icon")}</span>`;
-  }).join("") + CHEST_SVG(allDone);
+  }).join("") + (en < n ? more : "") + CHEST_SVG(allDone);
   $("btn-course").classList.toggle("done", allDone);
   $("door-title-text").textContent = allDone ? "ぜんぶ できた！" : "きょうの おけいこ";
   $("door-go-text").textContent = allDone ? "また あした" : c.steps.some((x) => x.done > 0) ? "つづき" : "はじめる";
@@ -1005,6 +1016,199 @@ function inviteCourse(delay = 2600) {
     d.classList.remove("wiggle"); void d.offsetWidth; d.classList.add("wiggle");
   }, delay);
 }
+
+/* ---------------------------------------------------------
+   おけいこ の みち（2026-12-12 代表：画面 を ふやして、やったら あいぼう が みち を すすむ。
+   さいご まで できたら たからばこ が ひらいて きらきら おやつ。ゴール が わかりやすく、とくべつ に もらえた 感 を）
+   ・ホーム の とびら → この 画面 → 「はじめる」で あそび へ。1つ おわる ごと に ここ に もどって あいぼう が つぎ の マス へ
+   ・マス が おおい ときは 2〜4だん の じぐざぐ（マス は 小さく しすぎない）
+   --------------------------------------------------------- */
+let courseAnim = 0;
+function grantSpecial() {
+  // その日 1かい だけ（おけいこ ぜんぶ の ごほうび）。1日 の おやつ の 回数 にも 1 と かぞえる
+  ensureDaily();
+  if (state.daily.rewards < DAILY_REWARD_LIMIT) state.daily.rewards += 1;
+  state.special = (state.special || 0) + 1;
+  saveState();
+}
+function coursePoints(n, W, H) {
+  const per = n <= 6 ? n : n <= 12 ? Math.ceil(n / 2) : Math.ceil(n / Math.ceil(n / 6));
+  const rows = Math.ceil(n / per);
+  const size = rows === 1 ? 74 : rows === 2 ? 62 : rows === 3 ? 50 : 42;
+  // うえ は あいぼう の ぶん・した は なまえ の ぶん あける。たて が ながい 画面 では まんなか に よせる
+  const padX = size * 0.8, upper = size * 1.45, lower = size * 0.85, band = Math.max(0, H - upper - lower);
+  const gapY = rows > 1 ? Math.min(band / (rows - 1), size * 2.6) : 0;
+  const top = upper + (band - gapY * (rows - 1)) / 2;
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i / per), k = i % per;
+    const cols = Math.min(per, n - r * per);
+    const span = per > 1 ? (W - padX * 2) / (per - 1) : 0;
+    let x = per > 1 ? padX + k * span : W / 2;
+    if (r % 2) x = W - x;                      // じぐざぐ：2だんめ は みぎ から ひだり
+    if (cols < per && r === rows - 1 && rows === 1) x = padX + k * ((W - padX * 2) / Math.max(1, cols - 1));
+    const wave = rows === 1 ? (k % 2 ? -16 : 10) : 0;
+    pts.push({ x, y: top + r * gapY + wave });
+  }
+  return { pts, size };
+}
+function renderCourseMap(opt = {}) {
+  const map = $("course-map");
+  const c = ensureCourse();
+  const W = map.offsetWidth || 700, H = map.offsetHeight || 240;
+  const n = c.steps.length + 1;   // さいご は たからばこ
+  const { pts, size } = coursePoints(n, W, H);
+  const now = c.steps.find((x) => x.done < x.count);
+  // あるく まえ は、おわった マス に あいぼう を 立たせて おく
+  const petIdx = opt.from != null ? opt.from : now ? c.steps.indexOf(now) : n - 1;
+  const d = pts.map((p, i) => {
+    if (!i) return `M${p.x} ${p.y}`;
+    const q = pts[i - 1];
+    if (Math.abs(q.y - p.y) > size) {   // だん を かえる ところ は まるく まがる
+      const side = p.x > W / 2 ? W - size * 0.2 : size * 0.2;
+      return `C${side} ${q.y} ${side} ${p.y} ${p.x} ${p.y}`;
+    }
+    return `Q${(q.x + p.x) / 2} ${(q.y + p.y) / 2 + (i % 2 ? 14 : -14)} ${p.x} ${p.y}`;
+  }).join(" ");
+  let html = `<svg class="course-road" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
+    <path d="${d}" fill="none" stroke="#E9CF9C" stroke-width="${size * 0.42}" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${d}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="9 9" stroke-linecap="round" opacity=".9"/></svg>`;
+  c.steps.forEach((x, i) => {
+    const done = x.done >= x.count && !(opt.from === i && opt.popDone);
+    const cur = x === now && opt.from == null;
+    const p = pts[i];
+    const prog = !done && x.count > 1 && x.done > 0 ? `<span class="cs-prog">${x.done}/${x.count}</span>` : "";
+    html += `<div class="cs-stone${done ? " done" : ""}${cur ? " now" : ""}${!done && !cur && opt.from !== i ? " later" : ""}" data-i="${i}"
+      style="left:${p.x}px;top:${p.y}px;--s:${size}px">${studyIconHTML(x.type, "cs-icon")}${prog}
+      <span class="cs-name">${STUDY[x.type].name}${x.fun ? "（おたのしみ）" : ""}</span></div>`;
+  });
+  const cp = pts[n - 1];
+  html += `<div class="cs-chest${now ? "" : " open"}" style="left:${cp.x}px;top:${cp.y}px;--s:${size}px">${CHEST_SVG(!now && !opt.finish)}</div>`;
+  const pp = pts[petIdx];
+  html += `<div class="cs-pet" style="left:${pp.x}px;top:${pp.y}px;--s:${size}px">${makePetSVG(state.petType, state.stage, true)}</div>`;
+  map.innerHTML = html;
+  map.classList.toggle("dense", size < 55);   // マス が 小さい とき は なまえ を 出さない
+  return { pts, size };
+}
+function setCourseGo() {
+  const c = ensureCourse();
+  const now = courseStep();
+  $("course-go-text").textContent = !now ? "ホーム に もどる" : c.steps.some((x) => x.done > 0) ? `つぎ：${STUDY[now.type].name}` : "はじめる";
+  $("course-go").classList.toggle("done", !now);
+}
+function courseSay(text, ms = 2600) {
+  const b = $("course-say");
+  b.innerHTML = text;
+  b.classList.remove("hidden");
+  clearTimeout(b._t);
+  b._t = setTimeout(() => b.classList.add("hidden"), ms);
+  speak(text.replace(/<[^>]+>/g, " "), true);   // 録音 が ある とき だけ 声 が 出る
+}
+// opt.from：いま おわった マス（そこ から あるく）／opt.snack：もらった おやつ／opt.finish：ぜんぶ おわった
+function openCourse(opt = {}) {
+  const run = ++courseAnim;
+  $("course-prize").classList.add("hidden");
+  $("course-say").classList.add("hidden");
+  showScreen("course");
+  const c = ensureCourse();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (opt.from == null || opt.from < 0) {
+    renderCourseMap();
+    setCourseGo();
+    const now = courseStep();
+    if (now) setTimeout(() => run === courseAnim && courseSay(c.steps.some((x) => x.done > 0) ? `つぎは ${STUDY[now.type].name}！` : "たからばこ まで いこう！"), 500);
+    return;
+  }
+  // おわった マス：はなまる が ぽん → おやつ → あいぼう が つぎ へ あるく
+  const { pts, size } = renderCourseMap({ from: opt.from, popDone: true, finish: opt.finish });
+  setCourseGo();
+  $("course-go").classList.add("wait");
+  const stoneEl = document.querySelector(`.cs-stone[data-i="${opt.from}"]`);
+  const petEl2 = document.querySelector(".cs-pet");
+  const later = (ms, f) => setTimeout(() => run === courseAnim && f(), reduce ? Math.min(ms, 300) : ms);
+  later(350, () => { stoneEl.classList.remove("later"); stoneEl.classList.add("done", "pop"); if (typeof Sfx !== "undefined") Sfx.decide(); });
+  if (opt.snack) later(700, () => {
+    const s = document.createElement("div");
+    s.className = "cs-snack";
+    s.innerHTML = snackArt(opt.snack);
+    s.style.left = stoneEl.style.left; s.style.top = `calc(${stoneEl.style.top} - var(--s) * 1.7)`;
+    s.style.setProperty("--s", stoneEl.style.getPropertyValue("--s"));
+    $("course-map").appendChild(s);
+    courseSay(`${STUDY[ensureCourse().steps[opt.from].type].name} おわり！<br>おやつ（${snackName(opt.snack)}）を もらったよ`);
+  });
+  const toIdx = opt.finish ? pts.length - 1 : opt.from + 1;
+  later(opt.snack ? 2300 : 1100, () => {
+    const a = pts[opt.from];
+    // たからばこ の とき は はこ の ひだり どなり で とまる（はこ が ひらく ところ が 見える ように）
+    const b = opt.finish ? { x: pts[toIdx].x - size * 1.2, y: pts[toIdx].y + size * 0.1 } : pts[toIdx];
+    const dx = a.x - b.x, dy = a.y - b.y;
+    petEl2.style.left = `${b.x}px`; petEl2.style.top = `${b.y}px`;
+    const hops = 4, kf = [];
+    for (let i = 0; i <= hops; i++) {
+      const t = i / hops;
+      kf.push({ transform: `translate(${dx * (1 - t)}px, ${dy * (1 - t)}px)`, offset: t });
+      if (i < hops) kf.push({ transform: `translate(${dx * (1 - t - 0.5 / hops)}px, ${dy * (1 - t - 0.5 / hops) - 16}px)`, offset: t + 0.5 / hops });
+    }
+    const walk = petEl2.animate(kf, { duration: reduce ? 1 : 1400, easing: "linear" });
+    walk.finished.then(() => {
+      if (run !== courseAnim) return;
+      if (opt.finish) openChest();
+      else {
+        $("course-go").classList.remove("wait");
+        setCourseGo();
+        const now = courseStep();
+        if (now) { renderCourseMap(); courseSay(`つぎは ${STUDY[now.type].name}！`); }
+      }
+    });
+  });
+}
+// たからばこ が ゆれて → ぱかっ → ひかり の 中 から きらきら ドーナツ
+function openChest() {
+  const run = courseAnim;
+  const chest = document.querySelector(".cs-chest");
+  courseSay("たからばこ に ついた！");
+  chest.classList.add("shake");
+  setTimeout(() => {
+    if (run !== courseAnim) return;
+    chest.classList.remove("shake");
+    chest.classList.add("open", "burst");
+    chest.innerHTML = `<span class="cs-rays"></span>${CHEST_SVG(true)}<span class="cs-rise">${makeSpecialSVG()}</span>`;
+    for (let i = 0; i < 10; i++) {
+      const t = document.createElement("span");
+      t.className = "cs-twinkle";
+      const ang = (i / 10) * Math.PI * 2;
+      t.style.setProperty("--x", `${Math.cos(ang) * 90}px`);
+      t.style.setProperty("--y", `${Math.sin(ang) * 70 - 30}px`);
+      t.style.animationDelay = `${(i % 3) * 90}ms`;
+      chest.appendChild(t);
+    }
+  }, 1300);
+  setTimeout(() => {
+    if (run !== courseAnim) return;
+    const who = callName();
+    const g = growthToSay();   // まえ より できる よう に なった こと を かならず 1つ
+    const p = $("course-prize");
+    p.innerHTML = `<div class="prize-card"><div class="prize-art"><span class="cs-rays big"></span>${makeSpecialSVG()}</div>
+      <div class="prize-text">きょうの おけいこ ぜんぶ できた！<br><b>とくべつ な おやつ</b><br>${who ? who + "、" : ""}きらきら ドーナツ を もらったよ！</div>
+      <span class="growth-line">${g}</span>
+      <button id="prize-ok" class="prize-ok">あいぼう に あげる</button></div>`;
+    p.classList.remove("hidden");
+    $("prize-ok").onclick = () => { $("course-go").classList.remove("wait"); goHome(); };
+    setTimeout(() => speak(g), 400);
+  }, 3300);
+}
+// 画面 の 大きさ が かわったら（タブレット・むき）かきなおす。あるいて いる とちゅう は かきなおさない
+if (window.ResizeObserver) new ResizeObserver(() => {
+  if (!$("screen-course").classList.contains("active") || $("course-go").classList.contains("wait")) return;
+  renderCourseMap();
+}).observe($("course-map"));
+$("btn-course-back").onclick = () => { courseAnim++; goHome(); };
+$("course-go").onclick = () => {
+  if ($("course-go").classList.contains("wait")) return;
+  if (!courseStep()) { goHome(); return; }
+  courseAnim++;
+  startCourse();
+};
 
 function goHome() {
   $("talk-panel").classList.add("hidden");
@@ -1204,7 +1408,7 @@ document.querySelectorAll(".tray-item").forEach((itemEl) => {
     // 指についてくる分身を作る
     const ghost = document.createElement("div");
     ghost.className = "dragging";
-    ghost.innerHTML = kind === "water" ? makeWaterSVG() : makeFoodSVG();
+    ghost.innerHTML = kind === "water" ? makeWaterSVG() : kind === "special" ? makeSpecialSVG() : makeFoodSVG();
     $("app").appendChild(ghost);   // #app の 中（タブレット で いっしょ に 大きく なる）
     drag = { id: e.pointerId, kind, ghost };
     moveGhost(e);
@@ -1249,13 +1453,22 @@ function suggestPlay() {
 
 function feed(kind) {
   state[kind] -= 1;
-  state.points += 1;   // みず も ごはん も 1つ で 1（2026-11-28：おやつ は 1こ ずつ）
+  state.points += 1;   // みず も ごはん も 1つ で 1（2026-11-28：おやつ は 1こ ずつ）。とくべつ も 1（レベルアップ の はやさ は かえない）
   state.learnedDrag = true;
   playAnim(petEl, "eating", 1300);
-  sayPet($("bubble"), pick(kind === "water" ? VOICE.eatWater : VOICE.eatFood), true);
-  petMood("happy", 1600);
   const area = { width: $("pet-area").offsetWidth, height: $("pet-area").offsetHeight };
-  spawnFx(kind === "water" ? "💧" : "✨", area.width / 2, area.height / 2);
+  if (kind === "special") {
+    // とくべつ な おやつ：いつも より 大よろこび（ぴょんぴょん ＋ きらきら いっぱい）
+    sayPet($("bubble"), pick(["わあ！ きらきら ドーナツ！ おいしい〜！", "とくべつ な おやつ！ ありがとう！"]), true, 3200);
+    petMood("happy", 3200);
+    for (let i = 0; i < 6; i++) setTimeout(() => spawnFx("✨", area.width * (0.25 + Math.random() * 0.5), area.height * (0.2 + Math.random() * 0.4)), 200 + i * 220);
+    setTimeout(() => petMotion("jump"), 1300);
+    setTimeout(() => petMotion("hop2"), 2300);
+  } else {
+    sayPet($("bubble"), pick(kind === "water" ? VOICE.eatWater : VOICE.eatFood), true);
+    petMood("happy", 1600);
+    spawnFx(kind === "water" ? "💧" : "✨", area.width / 2, area.height / 2);
+  }
 
   // 成長チェック
   // レベル10 の あと は もう のびない（ずかん の 画面 を とじる まえ に アプリ を とじても レベル11 に ならない ように）
@@ -2943,10 +3156,11 @@ function courseItemDone(type, n = 1) {
   if (!next) {
     inCourse = false;
     if (!c.rewarded) {
+      // 2026-12-12 代表：さいご まで やったら みち の 画面 で あいぼう が たからばこ まで すすみ、ぱかっと ひらいて とくべつ な おやつ
       c.rewarded = true;
-      const can = grantReward();
+      grantSpecial();
       markDay(true);
-      showRewardModal(can, "きょうの おけいこ ぜんぶ できた！<br>");
+      openCourse({ from: c.steps.indexOf(step), finish: true });
     } else goHome();
     return;
   }
@@ -2955,6 +3169,8 @@ function courseItemDone(type, n = 1) {
   // 1つ の あそび が おわる ごと に おやつ 1こ（2026-11-28 代表：もらえる 回数 を ふやす）
   let snack = false;
   if (next !== step && step && !step.snack) { step.snack = true; snack = grantReward(); }
+  // 1つ の あそび が おわった：みち の 画面 に もどって、あいぼう が つぎ の マス へ あるく（2026-12-12 代表）
+  if (next !== step) { inCourse = false; openCourse({ from: c.steps.indexOf(step), snack }); return; }
   const msg = next !== step
     ? `${STUDY[step.type].name} おわり！${snack ? `<br>おやつ（${snackName(snack)}）を もらったよ！` : ""}<br>つぎは ${STUDY[next.type].name}${next.fun ? "（おたのしみ）" : ""}`
     : `できた！<br>${STUDY[next.type].name} あと ${next.count - next.done}こ`;
@@ -3003,9 +3219,9 @@ function renderStudyMenu() {
   showScreen("study");
 }
 $("btn-study").onclick = () => renderStudyMenu();
-$("btn-course").onclick = () => startCourse();   // 2026-12-11：ホーム から 1タップ で おけいこ
+$("btn-course").onclick = () => openCourse();   // 2026-12-11：ホーム から 1タップ で おけいこ
 $("btn-study-back").onclick = () => goHome();
-$("study-course").onclick = () => startCourse();
+$("study-course").onclick = () => openCourse();
 
 /* ---------------------------------------------------------
    8. できるように なったこと（2026-11-07 代表：かならず 書く＆言う）
@@ -3849,6 +4065,7 @@ $("btn-cal-next").onclick = () => { calMonth.m += 1; if (calMonth.m > 11) { calM
 $("icon-water").innerHTML = makeWaterSVG();
 document.querySelectorAll("[data-icon]").forEach((e) => { e.innerHTML = UI_ICONS[e.dataset.icon]; });
 $("icon-food").innerHTML = makeFoodSVG();
+$("icon-special").innerHTML = makeSpecialSVG();
 
 // 長押しメニューやダブルタップ拡大を防ぐ
 document.addEventListener("contextmenu", (e) => e.preventDefault());

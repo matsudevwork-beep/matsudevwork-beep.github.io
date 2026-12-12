@@ -103,6 +103,11 @@
             <div class="tray-icon" id="icon-food"></div>
             <span class="tray-count" id="count-food">0</span>
           </div>
+          <!-- 2026-12-12 代表：おけいこ を ぜんぶ やったら たからばこ から 出る とくべつ な おやつ。ある とき だけ 出す -->
+          <div class="tray-item special hidden" data-item="special">
+            <div class="tray-icon" id="icon-special"></div>
+            <span class="tray-count" id="count-special">0</span>
+          </div>
         </div>
         <button id="btn-course" class="course-door" aria-label="きょうの おけいこ">
           <span class="door-title"><svg class="door-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.7 7.2 7.8.4-6.1 4.9 2.1 7.5L12 17.3l-6.5 4.2 2.1-7.5L1.5 9.1l7.8-.4z"/></svg><span id="door-title-text">きょうの おけいこ</span></span>
@@ -185,6 +190,21 @@
     </section>
 
     <!-- ③-2 べんきょうを えらぶ -->
+    <!-- おけいこ の みち（2026-12-12 代表：あいぼう が みち を すすみ、さいご に たからばこ が ひらく） -->
+    <section id="screen-course" class="screen">
+      <header class="topbar">
+        <button id="btn-course-back" class="icon-btn" aria-label="もどる">←</button>
+        <span class="level-label">きょうの おけいこ</span>
+        <button class="icon-btn parent-gate" aria-label="保護者メニュー（2びょう ながおし）" data-icon="gear"></button>
+      </header>
+      <div id="course-map" class="course-map"></div>
+      <div id="course-say" class="course-say hidden"></div>
+      <div class="course-bar">
+        <button id="course-go" class="course-go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg><span id="course-go-text">はじめる</span></button>
+      </div>
+      <div id="course-prize" class="course-prize hidden"></div>
+    </section>
+
     <section id="screen-study" class="screen">
       <header class="topbar">
         <button id="btn-study-back" class="icon-btn" aria-label="もどる">←</button>
