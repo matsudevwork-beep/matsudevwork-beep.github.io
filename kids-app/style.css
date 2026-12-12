@@ -1043,6 +1043,8 @@ button:has(.btn-note) { line-height: 1.2; padding-top: 8px; padding-bottom: 8px;
 .study-wrap { flex: 1; min-height: 0; display: flex; gap: 10px; margin-top: 4px; }
 .study-wrap .course-card { flex: 0 0 168px; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 12px; text-align: left; margin: 0; word-break: keep-all; overflow-wrap: anywhere; }   /* ことば の とちゅう で 折り返さない（2026-11-20） */
 .study-wrap .course-title { font-size: 20px; }
+/* 2026-12-12 代表：「すきな あそび」から 来た とき は きょう の おけいこ は いらない（ホーム の とびら から 行く）。あそび の タイル を 画面 いっぱい に */
+.study-wrap .course-card { display: none; }
 .study-wrap .course-chip { font-size: 11px; padding: 2px 8px; }
 .study-wrap .course-sub { font-size: 12px; }
 .study-grid { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 6px; }
