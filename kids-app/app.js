@@ -953,6 +953,8 @@ function renderHome() {
   const ratio = Math.min(1, state.points / needPoints(state.stage));
   $("gauge-fill").style.width = `${ratio * 100}%`;
 
+  const fi = $("icon-food");   // おやつ の 絵 は あいぼう の しゅるい ごと
+  if (fi.dataset.type !== state.petType) { fi.dataset.type = state.petType || ""; fi.innerHTML = makeFoodSVG(); }
   $("count-water").textContent = state.water;
   $("count-food").textContent = state.food;
   document.querySelector('[data-item="water"]').classList.toggle("empty", state.water <= 0 || fullToday() || snackStopToday());
@@ -1085,7 +1087,10 @@ function renderCourseMap(opt = {}) {
   const cp = pts[n - 1];
   html += `<div class="cs-chest${now ? "" : " open"}" style="left:${cp.x}px;top:${cp.y}px;--s:${size}px">${CHEST_SVG(!now && !opt.finish)}</div>`;
   const pp = pts[petIdx];
-  html += `<div class="cs-pet" style="left:${pp.x}px;top:${pp.y}px;--s:${size}px">${makePetSVG(state.petType, state.stage, true)}</div>`;
+  // 2026-12-12 代表：あいぼう に 足 を はやして、みち を とことこ あるく
+  html += `<div class="cs-pet leg-${state.petType}" style="left:${pp.x}px;top:${pp.y}px;--s:${size}px">
+    <span class="cs-legs"><i class="cs-leg l"></i><i class="cs-leg r"></i></span>
+    <div class="cs-body">${makePetSVG(state.petType, state.stage, true)}</div></div>`;
   map.innerHTML = html;
   map.classList.toggle("dense", size < 55);   // マス が 小さい とき は なまえ を 出さない
   return { pts, size };
@@ -1143,14 +1148,14 @@ function openCourse(opt = {}) {
     const b = opt.finish ? { x: pts[toIdx].x - size * 1.2, y: pts[toIdx].y + size * 0.1 } : pts[toIdx];
     const dx = a.x - b.x, dy = a.y - b.y;
     petEl2.style.left = `${b.x}px`; petEl2.style.top = `${b.y}px`;
-    const hops = 4, kf = [];
-    for (let i = 0; i <= hops; i++) {
-      const t = i / hops;
-      kf.push({ transform: `translate(${dx * (1 - t)}px, ${dy * (1 - t)}px)`, offset: t });
-      if (i < hops) kf.push({ transform: `translate(${dx * (1 - t - 0.5 / hops)}px, ${dy * (1 - t - 0.5 / hops) - 16}px)`, offset: t + 0.5 / hops });
-    }
-    const walk = petEl2.animate(kf, { duration: reduce ? 1 : 1400, easing: "linear" });
+    // 足 で とことこ：からだ は ゆらゆら、足 は かわりばんこ。いどう は 一定 の はやさ（はじめ と おわり だけ ゆっくり）
+    const dist = Math.hypot(dx, dy);
+    petEl2.style.setProperty("--lean", `${dx < 0 ? 4 : dx > 0 ? -4 : 0}deg`);
+    petEl2.classList.add("walking");
+    const walk = petEl2.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }],
+      { duration: reduce ? 1 : Math.max(1100, dist / 95 * 1000), easing: "cubic-bezier(.35, .1, .65, .9)" });
     walk.finished.then(() => {
+      petEl2.classList.remove("walking");
       if (run !== courseAnim) return;
       if (opt.finish) openChest();
       else {
