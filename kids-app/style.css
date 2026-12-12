@@ -1763,6 +1763,9 @@ body[data-screen="course"] #app.theme-veggie { background: #CDEBFB url("img/bg/v
 @keyframes csFadeIn { from { opacity: 0; } }
 @keyframes csRise { 0% { transform: translateY(40%) scale(.2); opacity: 0; } 60% { opacity: 1; } 100% { transform: translateY(-95%) scale(1.25); opacity: 1; } }
 @keyframes csTwinkle { 0% { transform: translate(0, 0) scale(.2); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) scale(1); opacity: 0; } }
+/* ふきだし が 出て いる あいだ は 見出し を けす（2026-12-12：うしろ から「き」が はみ出して 見えた） */
+#screen-course .level-label { transition: opacity .2s; }
+#screen-course:has(.course-say:not(.hidden)) .level-label { opacity: 0; }
 .course-say:has(.say-snack) { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .course-say .say-snack { flex: none; display: block; width: 48px; height: 48px; animation: csSayPop .6s cubic-bezier(.3,1.6,.5,1) both; }
 .course-say .say-snack svg, .course-say .say-snack .snack-img { width: 100%; height: 100%; }
