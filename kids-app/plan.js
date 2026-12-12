@@ -20,7 +20,7 @@
   /* 無料プランを 本番で はじめたか（2026-11-24）
      false のあいだは「無料β」：だれでも ぜんぶ 使える（今までと おなじ）。無料版を 公開する日に true にする
      パソコン（localhost）では いつも 本当の 判定（無料・トライアル・有料を ためせる） */
-  const FREE_PLAN_LIVE = false;
+  const FREE_PLAN_LIVE = true;   // 2026-12-12 代表：有料 スタート
 
   // 値段（税こみ・円）。先着50家庭の 値段も ここ（2026-11-14 代表決定）
   const PRICES = { monthly: 780, yearly: 7800, founderMonthly: 580, founderYearly: 5800, founderSeats: 50 };
