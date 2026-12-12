@@ -1087,9 +1087,8 @@ function renderCourseMap(opt = {}) {
   const cp = pts[n - 1];
   html += `<div class="cs-chest${now ? "" : " open"}" style="left:${cp.x}px;top:${cp.y}px;--s:${size}px">${CHEST_SVG(!now && !opt.finish)}</div>`;
   const pp = pts[petIdx];
-  // 2026-12-12 代表：あいぼう に 足 を はやして、みち を とことこ あるく
-  html += `<div class="cs-pet leg-${state.petType}" style="left:${pp.x}px;top:${pp.y}px;--s:${size}px">
-    <span class="cs-legs"><i class="cs-leg l"></i><i class="cs-leg r"></i></span>
+  // 2026-12-12 代表：足 を つけた が「足 が ない レベル に むり に つけなくて いい・気持ち悪い」→ 足 は つけず、からだ を ゆらゆら させて とことこ
+  html += `<div class="cs-pet" style="left:${pp.x}px;top:${pp.y}px;--s:${size}px">
     <div class="cs-body">${makePetSVG(state.petType, state.stage, true)}</div></div>`;
   map.innerHTML = html;
   map.classList.toggle("dense", size < 55);   // マス が 小さい とき は なまえ を 出さない
@@ -1148,7 +1147,7 @@ function openCourse(opt = {}) {
     const b = opt.finish ? { x: pts[toIdx].x - size * 1.2, y: pts[toIdx].y + size * 0.1 } : pts[toIdx];
     const dx = a.x - b.x, dy = a.y - b.y;
     petEl2.style.left = `${b.x}px`; petEl2.style.top = `${b.y}px`;
-    // 足 で とことこ：からだ は ゆらゆら、足 は かわりばんこ。いどう は 一定 の はやさ（はじめ と おわり だけ ゆっくり）
+    // とことこ：からだ を みぎ・ひだり に ゆらして ちいさく はずむ。いどう は 一定 の はやさ（はじめ と おわり だけ ゆっくり）
     const dist = Math.hypot(dx, dy);
     petEl2.style.setProperty("--lean", `${dx < 0 ? 4 : dx > 0 ? -4 : 0}deg`);
     petEl2.classList.add("walking");
@@ -1208,6 +1207,19 @@ if (window.ResizeObserver) new ResizeObserver(() => {
   renderCourseMap();
 }).observe($("course-map"));
 $("btn-course-back").onclick = () => { courseAnim++; goHome(); };
+// 2026-12-12 代表：あいぼう が あるいて いった 先 の マス（と あいぼう）を おしても はじめられる
+$("course-map").addEventListener("click", (e) => {
+  if ($("course-go").classList.contains("wait")) return;
+  const hit = e.target.closest(".cs-stone.now, .cs-pet");
+  if (hit) { $("course-go").click(); return; }   // ボタン の おと は ボタン の ほう で なる
+  // ほか の マス：いま の マス を ぷるん と して おしえる
+  if (e.target.closest(".cs-stone:not(.done)")) {
+    const now = document.querySelector(".cs-stone.now");
+    if (now) { now.classList.remove("nudge"); void now.offsetWidth; now.classList.add("nudge"); setTimeout(() => now.classList.remove("nudge"), 650); }
+    const step = courseStep();
+    if (step) courseSay(`つぎは ${STUDY[step.type].name} から だよ`);
+  }
+});
 $("course-go").onclick = () => {
   if ($("course-go").classList.contains("wait")) return;
   if (!courseStep()) { goHome(); return; }

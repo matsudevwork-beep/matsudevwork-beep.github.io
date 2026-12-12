@@ -1719,26 +1719,14 @@ body[data-screen="course"] #app.theme-veggie { background: #CDEBFB url("img/bg/v
 .cs-twinkle { position: absolute; z-index: 3; left: 50%; top: 30%; width: 14px; height: 14px; margin: -7px; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0Q12 12 24 12Q12 12 12 24Q12 12 0 12Q12 12 12 0z' fill='%23FFE066' stroke='%23E0A93A' stroke-width='1'/%3E%3C/svg%3E") center/contain no-repeat;
   animation: csTwinkle 1.2s ease-out both; }
-.cs-pet { position: absolute; z-index: 4; width: calc(var(--s) * 1.25); height: calc(var(--s) * 1.15);
-  margin: calc(var(--s) * -1.4) 0 0 calc(var(--s) * -.625); pointer-events: none; }
+.cs-pet { position: absolute; z-index: 4; cursor: pointer; width: calc(var(--s) * 1.25); height: calc(var(--s) * 1.15);
+  margin: calc(var(--s) * -1.4) 0 0 calc(var(--s) * -.625); }
 .cs-body { position: absolute; inset: 0; z-index: 1; transform-origin: 50% 100%; animation: csBreath 2.2s ease-in-out infinite; }
 .cs-body .pet-art { width: 100%; height: 100%; }
-/* 足（2026-12-12 代表：足 が はえた あいぼう が とことこ）。からだ の うしろ から 下 に ちょこっと 出る */
-.cs-pet { --leg: #FCF3DF; --lean: 0deg; }
-.cs-pet.leg-car { --leg: #F7C93E; }
-.cs-pet.leg-veggie { --leg: #F9A51A; }
-.cs-legs { position: absolute; left: 50%; bottom: calc(var(--s) * -.24); width: calc(var(--s) * .6); height: calc(var(--s) * .42); margin-left: calc(var(--s) * -.3); z-index: 0; }
-.cs-leg { position: absolute; bottom: 0; width: 44%; height: 100%; background: var(--leg); border: 3px solid #8A6A4F; border-radius: 42% 42% 50% 50% / 30% 30% 62% 62%;
-  transform-origin: 50% 0; box-shadow: inset 0 -3px 0 rgba(138, 106, 79, .18); }
-.cs-leg.l { left: 0; }
-.cs-leg.r { right: 0; }
-.cs-pet.walking .cs-leg.l { animation: csStepL .44s ease-in-out infinite; }
-.cs-pet.walking .cs-leg.r { animation: csStepR .44s ease-in-out infinite; }
-.cs-pet.walking .cs-body { animation: csWaddle .44s ease-in-out infinite; }
+.cs-pet { --lean: 0deg; }
+.cs-pet.walking .cs-body { animation: csWaddle .5s ease-in-out infinite; }
 @keyframes csBreath { 50% { transform: scale(1.025, .975); } }
-@keyframes csStepL { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-28%) rotate(calc(var(--lean) * -4)); } 50% { transform: translateY(0) rotate(0); } }
-@keyframes csStepR { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-28%) rotate(calc(var(--lean) * -4)); } }
-@keyframes csWaddle { 0%, 50%, 100% { transform: translateY(0) rotate(var(--lean)); } 25% { transform: translateY(-5%) rotate(calc(var(--lean) - 4deg)); } 75% { transform: translateY(-5%) rotate(calc(var(--lean) + 4deg)); } }
+@keyframes csWaddle { 0%, 50%, 100% { transform: translateY(0) rotate(var(--lean)) scale(1.03, .97); } 25% { transform: translateY(-7%) rotate(calc(var(--lean) - 6deg)); } 75% { transform: translateY(-7%) rotate(calc(var(--lean) + 6deg)); } }
 .cs-snack { position: absolute; z-index: 5; width: 46px; height: 46px; margin: -23px 0 0 -23px; pointer-events: none; animation: csSnack 1.6s ease-out both; }
 .cs-snack svg, .cs-snack .snack-img { width: 100%; height: 100%; }
 .course-say { position: absolute; z-index: 6; left: 50%; top: max(6px, env(safe-area-inset-top)); transform: translateX(-50%); background: #fff; color: var(--ink); border-radius: 18px;
@@ -1779,9 +1767,12 @@ body[data-screen="course"] #app.theme-veggie { background: #CDEBFB url("img/bg/v
 @keyframes csWobble { 50% { transform: rotate(-6deg) scale(1.05); } }
 @keyframes csGlow { 50% { box-shadow: 0 0 0 3px #FFE066, 0 0 14px 4px rgba(255, 224, 102, .8); } }
 @media (prefers-reduced-motion: reduce) {
-  .cs-stone.now, .cs-chest, .cs-rays, .cs-body, .cs-leg, .prize-art > svg, .prize-art > .snack-img, .tray-item.special { animation: none !important; }
+  .cs-stone.now, .cs-chest, .cs-rays, .cs-body, .prize-art > svg, .prize-art > .snack-img, .tray-item.special { animation: none !important; }
 }
 
 /* おやつ の 絵（2026-12-12 ChatGPT の 絵） */
 .snack-img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; -webkit-user-drag: none; user-select: none; }
 .dragging .snack-img { width: 64px; height: 64px; }
+.cs-stone.now { cursor: pointer; }
+.cs-stone.nudge { animation: csNudge .6s ease-in-out; }
+@keyframes csNudge { 20% { transform: scale(1.18) rotate(-6deg); } 50% { transform: scale(1.18) rotate(6deg); } 80% { transform: scale(1.05); } }
