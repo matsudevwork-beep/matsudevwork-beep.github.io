@@ -8,7 +8,10 @@ const CACHE = "bunyu-" + self.OFFLINE_VERSION;
 
 // さいしょ は 画面 と しくみ（html・css・js・アイコン）だけ。絵 と 声 は つかった とき に とっておく
 // 有料・トライアル の とき だけ、アプリ が「ぜんぶ とっておいて」と たのむ（2026-11-24 代表：ネット なし は 有料 の 特典）
-const isCore = (f) => f === "./" || /\.(html|css|js|webmanifest)$/.test(f) || /^icon-|^favicon/.test(f);
+// 2026-12-13 代表：Android の ホーム画面 アプリ で、電波 が よわい と ボタン の 絵 が 出ず「斜め線」の ような 形 に なった
+// → ボタン・背景・あいぼう（レベル1〜5）・おやつ・せんかき の 絵 も「画面 の 部品」として さいしょ に とっておく（約1.5MB）
+const UI_IMG = /^img\/(study-icons|ui|code-icons|snack|bg|line)\/|^img\/deco-|^img\/(animal|car|veggie)-0[1-5]\.webp$/;
+const isCore = (f) => f === "./" || /\.(html|css|js|webmanifest)$/.test(f) || /^icon-|^favicon/.test(f) || UI_IMG.test(f);
 // 4こ ずつ じゅんばん に とっておく（2026-12-06：いっぺん に 約1,700こ たのむ と、子ども が おした 絵・声 が
 // その うしろ に ならんで 1ぷん ちかく 出なかった。少しずつ なら おした もの が わりこめる）
 const CACHE_LANES = 4;
@@ -41,17 +44,20 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
-  e.respondWith(
-    fetch(e.request, { cache: "no-cache" })   // スマホに ためた古い版を使わず、毎回 新しいか 確かめる
-      .then((res) => {
-        if (res.ok || res.type === "opaque") {  // 文字の形（Google Fonts）なども とっておく
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(e.request).then((hit) => hit ||
-        // 「?」つき の アドレス で ひらいた とき も、とっておいた 画面 を だす
-        (e.request.mode === "navigate" ? caches.match("./", { ignoreSearch: true }) : undefined)))
-  );
+  const net = fetch(e.request, { cache: "no-cache" })   // スマホに ためた古い版を使わず、毎回 新しいか 確かめる
+    .then((res) => {
+      if (res.ok || res.type === "opaque") {  // 文字の形（Google Fonts）なども とっておく
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+      }
+      return res;
+    });
+  const fromCache = () => caches.match(e.request).then((hit) => hit ||
+    // 「?」つき の アドレス で ひらいた とき も、とっておいた 画面 を だす
+    (e.request.mode === "navigate" ? caches.match("./", { ignoreSearch: true }) : undefined));
+  // 絵 と 声 は、電波 が よわくて 2.5びょう たっても とどかない とき、とっておいた もの が あれば そちら を 出す（2026-12-13）
+  const media = e.request.destination === "image" || e.request.destination === "audio" || /\.(webp|png|svg|mp3)$/.test(new URL(e.request.url).pathname);
+  const slow = media ? new Promise((ok) => setTimeout(() => caches.match(e.request).then((hit) => hit && ok(hit)), 2500)) : null;
+  const safeNet = net.catch(() => fromCache());
+  e.respondWith(slow ? Promise.race([safeNet, slow]) : safeNet);
 });
