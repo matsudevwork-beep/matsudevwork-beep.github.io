@@ -76,7 +76,10 @@ function addDemo(g, type, run) {
 }
 
 // 無料プラン の とき は ステージ1 の 中 だけ で くりかえす（progOf・advanceItem は app.js。2026-11-24）
-const gLevel = (type) => (freeLimited(type) ? Plan.freeIndex(type, progOf(type)) : progOf(type));
+// 年れい を えらんで いる とき は、その 年れい の はんい の ステージ だけ（course-presets.js の AGE_STAGES。2026-12-15 代表）
+const gLevel = (type) => (freeLimited(type) ? Plan.freeIndex(type, progOf(type)) : ageStage(type, kidBand(), progOf(type)));
+// やった かず そのまま（絵 や テーマ を じゅんばん に かえる ため。むずかしさ には つかわない）
+const gStep = (type) => (freeLimited(type) ? Plan.freeIndex(type, progOf(type)) : progOf(type));
 // おなじ もんだい が つづけて 出ない ように（2026-11-12 代表）。make() を やりなおして、まえ と ちがう もの に する
 const lastProblem = {};
 function fresh(type, make, sigOf = (x) => JSON.stringify(x)) {
@@ -564,7 +567,7 @@ const DOT_PICS = [
 GAMES.dots = (g) => {
   const lv = gLevel("dots");
   const tier = lv < 3 ? 0 : lv < 6 ? 1 : 2;
-  const pic = DOT_PICS[tier][lv % DOT_PICS[tier].length];
+  const pic = DOT_PICS[tier][gStep("dots") % DOT_PICS[tier].length];   // むずかしさ が とまって も 絵 は かわる
   const n = pic.pts.length;
   $("game-label").textContent = `てんつなぎ 1〜${n}`;
   const R = tier === 2 ? 14 : 17;

@@ -831,8 +831,8 @@ const ENG_SETS = [
 ];
 GAMES.eng = (g) => {
   const lv = gLevel("eng");
-  const set = ENG_SETS[lv % ENG_SETS.length];
-  const k = lv < ENG_SETS.length ? 3 : 4;
+  const set = ENG_SETS[gStep("eng") % ENG_SETS.length];   // テーマ は やる たび に かわる
+  const k = lv < ENG_SETS.length ? 3 : 4;   // えらぶ え の かず は 年れい の はんい（AGE_STAGES）
   const words = shuffle(set.words.slice()).slice(0, k);
   const target = pick(words);
   g.target = target[1];   // たしかめ用

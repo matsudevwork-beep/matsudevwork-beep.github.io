@@ -1849,8 +1849,10 @@ function advanceItem(type, n = 1) {
 // list の なか の 何ばんめ を 出すか
 function itemIndex(type, list) {
   if (freeLimited(type)) return Plan.freeItemIndex(type, progOf(type), list) % list.length;
-  return progOf(type) % list.length;
+  return ageStage(type, kidBand(), progOf(type)) % list.length;   // せんかき は 年れい の はんい の 中（2026-12-15）
 }
+// 保護者メニュー で えらんだ 年れい（えらんで いなければ null ＝ むずかしさ は いままで どおり）
+const kidBand = () => (state.coursePlan && state.coursePlan.band) || null;
 const TRACE_DATA = () => ({ hira: HIRAGANA, kata: KATAKANA, num: NUMBERS, abc: ALPHABET });
 const MODE_NAME = { hira: "ひらがな", kata: "カタカナ", num: "すうじ", abc: "アルファベット" };
 function currentLesson() {
@@ -2998,7 +3000,8 @@ $("btn-story-back").onclick = () => {
    --------------------------------------------------------- */
 const STUDY = {
   line:  { name: "せんかき",     icon: "〰️", set: 6, base: true,  start: () => startTrace("line"),
-           sub: () => `${itemIndex("line", LEVELS) + 1} / ${LEVELS.length}もんめ` },
+           sub: () => { const r = ageStageRange("line", kidBand()); const i = itemIndex("line", LEVELS);
+             return r && !freeLimited("line") ? `${i - r[0] + 1} / ${r[1] - r[0] + 1}もんめ` : `${i + 1} / ${LEVELS.length}もんめ`; } },
   hira:  { name: "ひらがな",     icon: "あ",  set: 3,  base: true,  start: () => startTrace("hira"),
            sub: () => `つぎは「${HIRAGANA[itemIndex("hira", HIRAGANA)].char}」` },
   read:  { name: "いっしょに よもう", icon: "📕", set: 3, base: true, start: () => startRead(),
@@ -3839,7 +3842,8 @@ function renderParentCourse() {
   const plan = coursePlan();
   $("parent-band").innerHTML = COURSE_BANDS.map((b) => `<option value="${b.id}">${b.label}</option>`).join("");
   $("parent-band").value = plan.band.id;
-  $("parent-course-now").innerHTML = jpBreaks(`${plan.custom ? "この子用に変えた中身" : "おすすめ"}：${stepsText(plan.steps)}${plan.fun ? "・おたのしみ1" : ""}`);
+  $("parent-course-now").innerHTML = jpBreaks(`${plan.custom ? "この子用に変えた中身" : "おすすめ"}：${stepsText(plan.steps)}${plan.fun ? "・おたのしみ1" : ""}`)
+    + `<br>${state.coursePlan && state.coursePlan.band ? "遊びの難しさも、この年齢に合わせます" : "年齢を選ぶと、遊びの難しさも年齢に合わせます"}`;
 }
 $("parent-band").addEventListener("change", () => {
   state.coursePlan = { band: $("parent-band").value };
